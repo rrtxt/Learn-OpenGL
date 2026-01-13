@@ -8,13 +8,14 @@
 const GLint WIDTH = 800, HEIGHT = 600;
 
 GLuint VBO, VAO, shader;
+GLuint EBO;
 
 // Vertex Shader
 static const char* vShader = " \n\
 #version 330 \n\
 layout (location = 0) in vec3 pos; \n\
 void main(){ \n\
-    gl_Position = vec4(0.4 * pos.x, 0.4 pos.y, pos.z, 1.0); \n\
+    gl_Position = vec4(0.4 * pos.x, 0.4 * pos.y, pos.z, 1.0); \n\
 } \n\
 ";
 
@@ -30,8 +31,8 @@ void main(){ \n\
 void createTriangle(){
     GLfloat vertices[] = {
         -1.0f, -1.0f, 0.0f,
+        0.0f, 1.0f, 0.0f,
         1.0f, -1.0f, 0.0f,
-        0.0, 1.0f, 0.0f
     };
 
     glGenVertexArrays(1, &VAO);
@@ -40,6 +41,74 @@ void createTriangle(){
     glGenBuffers(1, &VBO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+    glEnableVertexAttribArray(0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    glBindVertexArray(0);
+}
+
+void createRectangle(){
+    GLfloat vertices[] = {
+        -1.0f, 1.0f, 0.0f, // v1
+        -1.0f, -1.0f, 0.0f, // v2
+        1.0f, -1.0f, 0.0f, // v3
+        1.0f, 1.0f, 0.0f, // v4
+    };
+
+    GLint indices[] = {
+        0, 1, 2, // Triangle 1
+        0, 2, 3 // Triangle 2
+    };
+
+    glGenVertexArrays(1, &VAO);
+    glBindVertexArray(VAO);
+
+    glGenBuffers(1, &VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glGenBuffers(1, &EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+    glEnableVertexAttribArray(0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    glBindVertexArray(0);
+}
+
+void createTrapezoid(){
+    GLfloat vertices[] = {
+        -1.0f, 1.0f, 0.0f, // 0 v1
+        -1.0f, -1.0f, 0.0f, // 1 v2
+        1.0f, -1.0f, 0.0f, // 2 v3
+        1.0f, 1.0f, 0.0f, // 3 v4
+        2.0f, -1.0f, 0.0f, // 4 v5
+        -2.0f, -1.0f, 0.0f // 5 v6
+    };
+
+    GLint indices[] = {
+        0, 1, 2, // Triangle 1
+        0, 2, 3, // Triangle 2
+        0, 1, 5, // Triangle 3
+        2, 3, 4 // Triangle 4
+    };
+
+    glGenVertexArrays(1, &VAO);
+    glBindVertexArray(VAO);
+
+    glGenBuffers(1, &VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glGenBuffers(1, &EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
     glEnableVertexAttribArray(0);
@@ -150,7 +219,9 @@ int main() {
    // Setup viewport size
    glViewport(0, 0, bufferWidth, bufferHeight);
 
-   createTriangle();
+   // createTriangle();
+   // createRectangle();
+   createTrapezoid();
    compileShader();
 
    // Loop until window closed
@@ -165,7 +236,8 @@ int main() {
        glUseProgram(shader);
 
        glBindVertexArray(VAO);
-       glDrawArrays(GL_TRIANGLES, 0, 3);
+       // glDrawArrays(GL_TRIANGLES, 0, 6);
+       glDrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_INT, 0);
        glBindVertexArray(0);
 
        glUseProgram(0);
