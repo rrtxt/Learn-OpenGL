@@ -1,11 +1,16 @@
+#include <iostream>
+#include <cmath>
+#include <iterator>
+#include <numbers>
 #include <stdio.h>
 #include <GL/glew.h>
 #include <GL/gl.h>
 #include <GLFW/glfw3.h>
 #include <string.h>
+#include <vector>
 
 // Window Dimensions
-const GLint WIDTH = 800, HEIGHT = 600;
+const GLfloat WIDTH = 800, HEIGHT = 600;
 
 GLuint VBO, VAO, shader;
 GLuint EBO;
@@ -118,6 +123,65 @@ void createTrapezoid(){
     glBindVertexArray(0);
 }
 
+void createCircle(float radius, int totalRadius){
+    std::vector<GLfloat> vertices = {
+       0.0f, 0.0f, 0.0f // Center point
+    };
+
+    // Calculate vertex point for circle
+    float angleDegrees = 360.0/totalRadius;
+    printf("Angle: %f\n", angleDegrees);
+    for(int i = 0; i < totalRadius; i++){
+        float angle = angleDegrees * i;
+        printf("Angle degree: %f\n", angle);
+        double angleRadians =  angle * (M_PI / 180);
+        printf("Radians degree: %f\n", angleRadians);
+        float y = radius * std::sin(angleRadians);
+        float x = radius * std::cos(angleRadians);
+        float z = 0.0f;
+
+        vertices.push_back(x);
+        vertices.push_back(y);
+        vertices.push_back(z);
+    }
+
+    for(int i = 0; i < vertices.size(); i+=3){
+        printf("Vertex: [%f %f %f]\n", vertices[i], vertices[i+1], vertices[i+2]);
+    }
+
+    std::vector<GLint> indices;
+    int verticesAmount = vertices.size()/3;
+
+    // Build circle from vertices
+    for (int i = 1; i < verticesAmount; i++){
+        indices.push_back(0); // Center point
+        indices.push_back(i); // First Point
+        indices.push_back(i == verticesAmount - 1 ? 1 : i + 1);// Second point
+    }
+
+    for(int i = 0; i < indices.size(); i+=3){
+        printf("Indices: [%d %d %d]\n", indices[i], indices[i+1], indices[i+2]);
+    }
+    glGenVertexArrays(1, &VAO);
+    glBindVertexArray(VAO);
+
+    glGenBuffers(1, &VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(GLfloat), vertices.data(), GL_STATIC_DRAW);
+
+    glGenBuffers(1, &EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(GLint), indices.data(), GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    glBindVertexArray(0);
+}
+
+
 void addShader(GLuint program, const char* shaderCode, GLenum shaderType){
     GLuint shader = glCreateShader(shaderType);
 
@@ -219,9 +283,12 @@ int main() {
    // Setup viewport size
    glViewport(0, 0, bufferWidth, bufferHeight);
 
+   int radiusNumbers = 36;
+   float radius = 1.0f;
    // createTriangle();
    // createRectangle();
-   createTrapezoid();
+   // createTrapezoid();
+   createCircle(radius, radiusNumbers);
    compileShader();
 
    // Loop until window closed
@@ -237,7 +304,7 @@ int main() {
 
        glBindVertexArray(VAO);
        // glDrawArrays(GL_TRIANGLES, 0, 6);
-       glDrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_INT, 0);
+       glDrawElements(GL_TRIANGLES, radiusNumbers * 3, GL_UNSIGNED_INT, 0);
        glBindVertexArray(0);
 
        glUseProgram(0);
