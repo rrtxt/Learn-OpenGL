@@ -3,10 +3,7 @@
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float3.hpp>
-#include <iostream>
 #include <cmath>
-#include <iterator>
-#include <numbers>
 #include <stdio.h>
 #include <GL/glew.h>
 #include <GL/gl.h>
@@ -21,7 +18,7 @@
 const GLfloat WIDTH = 800, HEIGHT = 600;
 const float  toRadians = M_PI / 180.0f;
 
-GLuint VBO, VAO, shader, uniformModel;
+GLuint VBO, VAO, shader, uniformModel, fColorModel;
 GLuint EBO;
 
 bool direction = true;
@@ -37,6 +34,8 @@ float scaleChange = 0.00005;
 float minScale = 0.3f;
 float maxScale = 1.0f;
 
+glm::vec4 inColor = glm::vec4(1.0f, 1.0f, 0.0f, 1.0f);
+
 // Vertex Shader
 static const char* vShader = " \n\
 #version 330 \n\
@@ -45,7 +44,12 @@ out vec4 vColor; \n\
 uniform mat4 model; \n\
 void main(){ \n\
     gl_Position = model * vec4(pos, 1.0); \n\
-    vColor = vec4(clamp(pos, 0.0f, 1.0f), 1.0f); \n\
+    if (pos.x <= 0 && pos.y <= 0){ \n\
+    vColor = vec4(0.0f, 0.0f, 1.0f, 1.0f);}\n\
+    else if (pos.x <= 0 && pos.y >= 0){\n\
+    vColor = vec4(1.0f, 0.0f, 0.0f, 1.0f);}\n\
+    else {\n\
+    vColor = vec4(0.0f, 1.0f, 0.0f, 1.0f);}\n\
 } \n\
 ";
 
@@ -54,6 +58,7 @@ static const char* fShader =" \n\
 #version 330 \n\
 in vec4 vColor; \n\
 out vec4 color; \n\
+uniform vec4 inColor; \n\
 void main(){ \n\
     color = vColor; \n\
 } \n\
@@ -264,6 +269,8 @@ void compileShader() {
     }
 
     uniformModel = glGetUniformLocation(shader, "model");
+    fColorModel = glGetUniformLocation(shader, "inColor");
+
 }
 
 int main() {
@@ -351,12 +358,13 @@ int main() {
 
        glm::mat4 model = glm::mat4(1.0f);
 
-       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 0.0f, 1.0f));
+       model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 0.0f, 1.0f));
        // model = glm::translate(model, glm::vec3(triOffset, 0.0f, 0.0f));
        model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
 
        // glUniform1f(uniformModel, triOffset);
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+       glUniform4f(fColorModel, inColor[0], inColor[1], inColor[2], inColor[3]);
 
        glBindVertexArray(VAO);
        glDrawArrays(GL_TRIANGLES, 0, 6);
