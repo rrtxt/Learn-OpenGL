@@ -1,3 +1,8 @@
+#include <cstdlib>
+#include <glm/common.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <iostream>
 #include <cmath>
 #include <iterator>
@@ -6,30 +11,51 @@
 #include <GL/glew.h>
 #include <GL/gl.h>
 #include <GLFW/glfw3.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <string.h>
 #include <vector>
 
 // Window Dimensions
 const GLfloat WIDTH = 800, HEIGHT = 600;
+const float  toRadians = M_PI / 180.0f;
 
-GLuint VBO, VAO, shader;
+GLuint VBO, VAO, shader, uniformModel;
 GLuint EBO;
+
+bool direction = true;
+float triOffset = 0.0f;
+float triIncrement = 0.0005f;
+float triMaxOffset = 0.7f;
+
+float curAngle = 0.0f;
+float angleChange = 0.005;
+
+float curScale = 0.4f;
+float scaleChange = 0.00005;
+float minScale = 0.3f;
+float maxScale = 1.0f;
 
 // Vertex Shader
 static const char* vShader = " \n\
 #version 330 \n\
 layout (location = 0) in vec3 pos; \n\
+out vec4 vColor; \n\
+uniform mat4 model; \n\
 void main(){ \n\
-    gl_Position = vec4(0.4 * pos.x, 0.4 * pos.y, pos.z, 1.0); \n\
+    gl_Position = model * vec4(pos, 1.0); \n\
+    vColor = vec4(clamp(pos, 0.0f, 1.0f), 1.0f); \n\
 } \n\
 ";
 
 // Fragment Shader
 static const char* fShader =" \n\
 #version 330 \n\
+in vec4 vColor; \n\
 out vec4 color; \n\
 void main(){ \n\
-    color = vec4(1.0, 0.0, 0.0, 1.0); \n\
+    color = vColor; \n\
 } \n\
 ";
 
@@ -236,6 +262,8 @@ void compileShader() {
         printf("Error validating program: '%s' \n", eLog);
         return;
     }
+
+    uniformModel = glGetUniformLocation(shader, "model");
 }
 
 int main() {
@@ -285,16 +313,35 @@ int main() {
 
    int radiusNumbers = 36;
    float radius = 1.0f;
-   // createTriangle();
+   createTriangle();
    // createRectangle();
    // createTrapezoid();
-   createCircle(radius, radiusNumbers);
+   // createCircle(radius, radiusNumbers);
    compileShader();
 
    // Loop until window closed
    while(!glfwWindowShouldClose(mainWindow)){
        // Get and handle user input
        glfwPollEvents();
+       if (direction){
+           triOffset += triIncrement;
+       } else {
+           triOffset -= triIncrement;
+       }
+
+       if (abs(triOffset) >= triMaxOffset){
+           direction = !direction;
+       }
+
+       curAngle += angleChange;
+       if (curAngle >= 360){
+           curAngle = 0;
+       }
+
+       // curScale += scaleChange;
+       if(curScale >= maxScale || curScale <= minScale){
+           scaleChange = -scaleChange;
+       }
 
        // Clear window
        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -302,9 +349,18 @@ int main() {
 
        glUseProgram(shader);
 
+       glm::mat4 model = glm::mat4(1.0f);
+
+       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 0.0f, 1.0f));
+       // model = glm::translate(model, glm::vec3(triOffset, 0.0f, 0.0f));
+       model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
+
+       // glUniform1f(uniformModel, triOffset);
+       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+
        glBindVertexArray(VAO);
-       // glDrawArrays(GL_TRIANGLES, 0, 6);
-       glDrawElements(GL_TRIANGLES, radiusNumbers * 3, GL_UNSIGNED_INT, 0);
+       glDrawArrays(GL_TRIANGLES, 0, 6);
+       // glDrawElements(GL_TRIANGLES, radiusNumbers * 3, GL_UNSIGNED_INT, 0);
        glBindVertexArray(0);
 
        glUseProgram(0);
