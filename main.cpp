@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <glm/common.hpp>
+#include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -18,7 +19,7 @@
 const GLfloat WIDTH = 800, HEIGHT = 600;
 const float  toRadians = M_PI / 180.0f;
 
-GLuint VBO, VAO, shader, uniformModel, fColorModel;
+GLuint VBO, VAO, shader, uniformModel, uniformProjection;
 GLuint EBO;
 
 bool direction = true;
@@ -27,48 +28,42 @@ float triIncrement = 0.0005f;
 float triMaxOffset = 0.7f;
 
 float curAngle = 0.0f;
-float angleChange = 0.005;
+float angleChange = 0.025f;
 
 float curScale = 0.4f;
 float scaleChange = 0.00005;
 float minScale = 0.3f;
 float maxScale = 1.0f;
 
-glm::vec4 inColor = glm::vec4(1.0f, 1.0f, 0.0f, 1.0f);
-
 // Vertex Shader
 static const char* vShader = " \n\
 #version 330 \n\
 layout (location = 0) in vec3 pos; \n\
-out vec4 vColor; \n\
+layout (location = 1) in vec3 color; \n\
+out vec3 vColor; \n\
 uniform mat4 model; \n\
+uniform mat4 projection; \n\
 void main(){ \n\
-    gl_Position = model * vec4(pos, 1.0); \n\
-    if (pos.x <= 0 && pos.y <= 0){ \n\
-    vColor = vec4(0.0f, 0.0f, 1.0f, 1.0f);}\n\
-    else if (pos.x <= 0 && pos.y >= 0){\n\
-    vColor = vec4(1.0f, 0.0f, 0.0f, 1.0f);}\n\
-    else {\n\
-    vColor = vec4(0.0f, 1.0f, 0.0f, 1.0f);}\n\
+    gl_Position = projection * model * vec4(pos, 1.0); \n\
+    vColor = color; \n\
 } \n\
 ";
 
 // Fragment Shader
 static const char* fShader =" \n\
 #version 330 \n\
-in vec4 vColor; \n\
+in vec3 vColor; \n\
 out vec4 color; \n\
-uniform vec4 inColor; \n\
 void main(){ \n\
-    color = vColor; \n\
+    color = vec4(vColor, 1.0); \n\
 } \n\
 ";
 
 void createTriangle(){
     GLfloat vertices[] = {
-        -1.0f, -1.0f, 0.0f,
-        0.0f, 1.0f, 0.0f,
-        1.0f, -1.0f, 0.0f,
+        -1.0f, -1.0f, 0.0f, 1, 0, 0,
+        0.0f, 1.0f, 0.0f,   0, 1, 0,
+        1.0f, -1.0f, 0.0f,  0, 0, 1
     };
 
     glGenVertexArrays(1, &VAO);
@@ -78,14 +73,53 @@ void createTriangle(){
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), 0);
     glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 
     glBindVertexArray(0);
 }
 
+void createTriangle3D(){
+    GLfloat vertices[] = {
+        -1.0f, -1.0f, 0.0f, 1, 0, 0,
+        0.0f, 1.0f, 0.0f,   0, 1, 0,
+        1.0f, -1.0f, 0.0f,  0, 0, 1,
+        0.0f, -1.0f, -1.0f,  1, 1, 0
+    };
+
+    GLint indices[] = {
+        0, 1, 2,
+        1, 2, 3,
+        0, 1, 3,
+        0, 2, 3
+    };
+
+    glGenVertexArrays(1, &VAO);
+    glBindVertexArray(VAO);
+
+    glGenBuffers(1, &VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glGenBuffers(1, &EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), 0);
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    glBindVertexArray(0);
+}
 void createRectangle(){
     GLfloat vertices[] = {
         -1.0f, 1.0f, 0.0f, // v1
@@ -269,8 +303,7 @@ void compileShader() {
     }
 
     uniformModel = glGetUniformLocation(shader, "model");
-    fColorModel = glGetUniformLocation(shader, "inColor");
-
+    uniformProjection = glGetUniformLocation(shader, "projection");
 }
 
 int main() {
@@ -318,13 +351,18 @@ int main() {
    // Setup viewport size
    glViewport(0, 0, bufferWidth, bufferHeight);
 
+   glEnable(GL_DEPTH_TEST);
+
    int radiusNumbers = 36;
    float radius = 1.0f;
-   createTriangle();
+   // createTriangle();
+   createTriangle3D();
    // createRectangle();
    // createTrapezoid();
    // createCircle(radius, radiusNumbers);
    compileShader();
+
+   glm::mat4 projection = glm::perspective(45.0f, (GLfloat) bufferWidth / (GLfloat) bufferHeight, 0.1f, 100.0f);
 
    // Loop until window closed
    while(!glfwWindowShouldClose(mainWindow)){
@@ -352,23 +390,24 @@ int main() {
 
        // Clear window
        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-       glClear(GL_COLOR_BUFFER_BIT);
+       glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
        glUseProgram(shader);
 
        glm::mat4 model = glm::mat4(1.0f);
 
-       model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 0.0f, 1.0f));
-       // model = glm::translate(model, glm::vec3(triOffset, 0.0f, 0.0f));
+       model = glm::translate(model, glm::vec3(0.0f, 0.0f, -2.5f));
+       model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 0.0f));
        model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
 
        // glUniform1f(uniformModel, triOffset);
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
-       glUniform4f(fColorModel, inColor[0], inColor[1], inColor[2], inColor[3]);
+       glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
 
        glBindVertexArray(VAO);
-       glDrawArrays(GL_TRIANGLES, 0, 6);
+       // glDrawArrays(GL_TRIANGLES, 0, 6);
        // glDrawElements(GL_TRIANGLES, radiusNumbers * 3, GL_UNSIGNED_INT, 0);
+       glDrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_INT, 0);
        glBindVertexArray(0);
 
        glUseProgram(0);
