@@ -1,4 +1,6 @@
 #include "include/Mesh.h"
+#include "include/Shader.h"
+#include "include/Windows.h"
 #include <cstdlib>
 #include <glm/common.hpp>
 #include <glm/ext/matrix_clip_space.hpp>
@@ -20,8 +22,11 @@
 const GLfloat WIDTH = 800, HEIGHT = 600;
 const float  toRadians = M_PI / 180.0f;
 
-Mesh mesh;
-GLuint VBO, VAO, shader, uniformModel, uniformProjection;
+Windows *mainWindow;
+
+std::vector<Mesh*> meshes;
+std::vector<Shader*> shaders;
+GLuint VBO, VAO;
 GLuint EBO;
 
 bool direction = true;
@@ -38,28 +43,10 @@ float minScale = 0.3f;
 float maxScale = 1.0f;
 
 // Vertex Shader
-static const char* vShader = " \n\
-#version 330 \n\
-layout (location = 0) in vec3 pos; \n\
-layout (location = 1) in vec3 color; \n\
-out vec3 vColor; \n\
-uniform mat4 model; \n\
-uniform mat4 projection; \n\
-void main(){ \n\
-    gl_Position = projection * model * vec4(pos, 1.0); \n\
-    vColor = color; \n\
-} \n\
-";
+static const char* vShader = "./shaders/vertex.glsl";
 
 // Fragment Shader
-static const char* fShader =" \n\
-#version 330 \n\
-in vec3 vColor; \n\
-out vec4 color; \n\
-void main(){ \n\
-    color = vec4(vColor, 1.0); \n\
-} \n\
-";
+static const char* fShader ="./shaders/fragment.glsl";
 
 void createTriangle(){
     GLfloat vertices[] = {
@@ -101,7 +88,9 @@ void createTriangle3D(){
         0, 2, 3
     };
 
-    mesh.CreateMesh(vertices, 24, indices, 12);
+    Mesh *obj = new Mesh();
+    obj->CreateMesh(vertices, 24, indices, 12);
+    meshes.push_back(obj);
 }
 
 void createRectangle(){
@@ -230,112 +219,15 @@ void createCircle(float radius, int totalRadius){
     glBindVertexArray(0);
 }
 
-
-void addShader(GLuint program, const char* shaderCode, GLenum shaderType){
-    GLuint shader = glCreateShader(shaderType);
-
-    const GLchar* code[1];
-    code[0] = shaderCode;
-
-    GLint codeLength[1];
-    codeLength[0] = strlen(shaderCode);
-
-    glShaderSource(shader, 1, code, codeLength);
-    glCompileShader(shader);
-
-    GLint result = 0;
-    GLchar eLog[1024] = { 0 };
-
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &result);
-    if(!result) {
-        glGetShaderInfoLog(shader, sizeof(eLog), NULL, eLog);
-        printf("Error compiling the %d shader: '%s' \n", shaderType, eLog);
-        return;
-    }
-
-    glAttachShader(program, shader);
-}
-
-void compileShader() {
-    shader = glCreateProgram();
-
-    if(!shader) {
-        printf("Error creating shader....\n");
-        return;
-    }
-
-    addShader(shader, vShader, GL_VERTEX_SHADER);
-    addShader(shader, fShader, GL_FRAGMENT_SHADER);
-
-    GLint result = 0;
-    GLchar eLog[1024] = { 0 };
-
-    glLinkProgram(shader);
-    glGetProgramiv(shader, GL_LINK_STATUS, &result);
-    if(!result) {
-        glGetProgramInfoLog(shader, sizeof(eLog), NULL, eLog);
-        printf("Error linking program: '%s' \n", eLog);
-        return;
-    }
-
-    glValidateProgram(shader);
-    glGetProgramiv(shader, GL_VALIDATE_STATUS, &result);
-    if(!result) {
-        glGetProgramInfoLog(shader, sizeof(eLog), NULL, eLog);
-        printf("Error validating program: '%s' \n", eLog);
-        return;
-    }
-
-    uniformModel = glGetUniformLocation(shader, "model");
-    uniformProjection = glGetUniformLocation(shader, "projection");
+void createShader(){
+    Shader *shader = new Shader();
+    shader->createFromFile(vShader, fShader);
+    shaders.push_back(shader);
 }
 
 int main() {
-   // Initi GLFW
-   if(!glfwInit()){
-      printf("GLFW Initialization failed....");
-      glfwTerminate();
-      return 1;
-   }
-
-   // Setup GFLW Window properties
-   // OpenGL Version
-   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-
-   // CORE PROFILE = no backwards compatibility
-   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-   // Allow forward compatibility
-   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-
-   GLFWwindow *mainWindow = glfwCreateWindow(WIDTH, HEIGHT, "Test Window", NULL, NULL);
-   if(!mainWindow){
-       printf("GLFW Window creation failed....");
-       glfwTerminate();
-       return 1;
-   }
-
-   // Get Buffer size information
-   int bufferWidth, bufferHeight;
-   glfwGetFramebufferSize(mainWindow, &bufferWidth, &bufferHeight);
-
-   // Get context for GLFW to use
-   glfwMakeContextCurrent(mainWindow);
-
-   // Allow modern extension features
-   glewExperimental = GL_TRUE;
-
-   if(glewInit() != GLEW_OK){
-       printf("GLEW Initialization failed....");
-       glfwDestroyWindow(mainWindow);
-       glfwTerminate();
-       return 1;
-   }
-
-   // Setup viewport size
-   glViewport(0, 0, bufferWidth, bufferHeight);
-
-   glEnable(GL_DEPTH_TEST);
+    mainWindow = new Windows(WIDTH, HEIGHT);
+    mainWindow->Initialize();
 
    int radiusNumbers = 36;
    float radius = 1.0f;
@@ -344,12 +236,16 @@ int main() {
    // createRectangle();
    // createTrapezoid();
    // createCircle(radius, radiusNumbers);
-   compileShader();
+   // compileShader();
+   createShader();
 
-   glm::mat4 projection = glm::perspective(45.0f, (GLfloat) bufferWidth / (GLfloat) bufferHeight, 0.1f, 100.0f);
+   GLuint uniformModel = 0;
+   GLuint uniformProjection = 0;
+
+   glm::mat4 projection = glm::perspective(45.0f, (GLfloat) mainWindow->getBufferHeight() / (GLfloat) mainWindow->getBufferHeight(), 0.1f, 100.0f);
 
    // Loop until window closed
-   while(!glfwWindowShouldClose(mainWindow)){
+   while(!mainWindow->getShouldClose()){
        // Get and handle user input
        glfwPollEvents();
        if (direction){
@@ -376,7 +272,10 @@ int main() {
        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-       glUseProgram(shader);
+       // glUseProgram(shader);
+       shaders[0]->useShader();
+       uniformModel = shaders[0]->getModelLocation();
+       uniformProjection = shaders[0]->getProjectionLocation();
 
        glm::mat4 model = glm::mat4(1.0f);
 
@@ -388,14 +287,15 @@ int main() {
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
        glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
 
-       mesh.RenderMesh();
+       meshes[0]->RenderMesh();
 
        glUseProgram(0);
 
-       glfwSwapBuffers(mainWindow);
+       mainWindow->swapBuffer();
    }
 
-   mesh.ClearMesh();
+   meshes[0]->ClearMesh();
+   shaders[0]->clearShader();
 
     return 0;
 }
