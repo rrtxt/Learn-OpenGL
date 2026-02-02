@@ -55,22 +55,11 @@ void createTriangle(){
         1.0f, -1.0f, 0.0f,  0, 0, 1
     };
 
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
+    GLuint indices[] = { 0, 1, 2 };
 
-    glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), 0);
-    glEnableVertexAttribArray(0);
-
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-    glBindVertexArray(0);
+    Mesh *obj = new Mesh();
+    obj->CreateMesh(vertices, 18, indices, 3);
+    meshes.push_back(obj);
 }
 
 void createTriangle3D(){
@@ -95,75 +84,50 @@ void createTriangle3D(){
 
 void createRectangle(){
     GLfloat vertices[] = {
-        -1.0f, 1.0f, 0.0f, // v1
-        -1.0f, -1.0f, 0.0f, // v2
-        1.0f, -1.0f, 0.0f, // v3
-        1.0f, 1.0f, 0.0f, // v4
+        // pos               // color
+        -1.0f,  1.0f, 0.0f,   1, 0, 0, // v0
+        -1.0f, -1.0f, 0.0f,   0, 1, 0, // v1
+         1.0f, -1.0f, 0.0f,   0, 0, 1, // v2
+         1.0f,  1.0f, 0.0f,   1, 1, 0  // v3
     };
 
-    GLint indices[] = {
-        0, 1, 2, // Triangle 1
-        0, 2, 3 // Triangle 2
+    GLuint indices[] = {
+        0, 1, 2,
+        0, 2, 3
     };
 
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
-
-    glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glGenBuffers(1, &EBO);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
-    glEnableVertexAttribArray(0);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-    glBindVertexArray(0);
+    Mesh *obj = new Mesh();
+    obj->CreateMesh(vertices, 24, indices, 6);
+    meshes.push_back(obj);
 }
 
 void createTrapezoid(){
     GLfloat vertices[] = {
-        -1.0f, 1.0f, 0.0f, // 0 v1
-        -1.0f, -1.0f, 0.0f, // 1 v2
-        1.0f, -1.0f, 0.0f, // 2 v3
-        1.0f, 1.0f, 0.0f, // 3 v4
-        2.0f, -1.0f, 0.0f, // 4 v5
-        -2.0f, -1.0f, 0.0f // 5 v6
+        // pos               // color
+        -1.0f,  1.0f, 0.0f,   1, 0, 0, // 0
+        -1.0f, -1.0f, 0.0f,   0, 1, 0, // 1
+         1.0f, -1.0f, 0.0f,   0, 0, 1, // 2
+         1.0f,  1.0f, 0.0f,   1, 1, 0, // 3
+         2.0f, -1.0f, 0.0f,   0, 1, 1, // 4
+        -2.0f, -1.0f, 0.0f,   1, 0, 1  // 5
     };
 
-    GLint indices[] = {
-        0, 1, 2, // Triangle 1
-        0, 2, 3, // Triangle 2
-        0, 1, 5, // Triangle 3
-        2, 3, 4 // Triangle 4
+    GLuint indices[] = {
+        0, 1, 2,
+        0, 2, 3,
+        0, 1, 5,
+        2, 3, 4
     };
 
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
-
-    glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glGenBuffers(1, &EBO);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
-    glEnableVertexAttribArray(0);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-    glBindVertexArray(0);
+    Mesh *obj = new Mesh();
+    obj->CreateMesh(vertices, 36, indices, 12);
+    meshes.push_back(obj);
 }
 
 void createCircle(float radius, int totalRadius){
     std::vector<GLfloat> vertices = {
-       0.0f, 0.0f, 0.0f // Center point
+       // center point (pos + color)
+       0.0f, 0.0f, 0.0f,   1, 1, 1
     };
 
     // Calculate vertex point for circle
@@ -178,17 +142,25 @@ void createCircle(float radius, int totalRadius){
         float x = radius * std::cos(angleRadians);
         float z = 0.0f;
 
+        // simple per-vertex color variation
+        float r = (std::cos(angleRadians) + 1.0f) * 0.5f;
+        float g = (std::sin(angleRadians) + 1.0f) * 0.5f;
+        float b = 1.0f - r;
+
         vertices.push_back(x);
         vertices.push_back(y);
         vertices.push_back(z);
+        vertices.push_back(r);
+        vertices.push_back(g);
+        vertices.push_back(b);
     }
 
-    for(int i = 0; i < vertices.size(); i+=3){
-        printf("Vertex: [%f %f %f]\n", vertices[i], vertices[i+1], vertices[i+2]);
+    for(int i = 0; i < vertices.size(); i+=6){
+        printf("Vertex: [%f %f %f] Color: [%f %f %f]\n", vertices[i], vertices[i+1], vertices[i+2], vertices[i+3], vertices[i+4], vertices[i+5]);
     }
 
-    std::vector<GLint> indices;
-    int verticesAmount = vertices.size()/3;
+    std::vector<GLuint> indices;
+    int verticesAmount = (int)(vertices.size()/6);
 
     // Build circle from vertices
     for (int i = 1; i < verticesAmount; i++){
@@ -200,23 +172,10 @@ void createCircle(float radius, int totalRadius){
     for(int i = 0; i < indices.size(); i+=3){
         printf("Indices: [%d %d %d]\n", indices[i], indices[i+1], indices[i+2]);
     }
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
 
-    glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(GLfloat), vertices.data(), GL_STATIC_DRAW);
-
-    glGenBuffers(1, &EBO);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(GLint), indices.data(), GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (void*)0);
-    glEnableVertexAttribArray(0);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-    glBindVertexArray(0);
+    Mesh *obj = new Mesh();
+    obj->CreateMesh(vertices.data(), (unsigned int)vertices.size(), indices.data(), (unsigned int)indices.size());
+    meshes.push_back(obj);
 }
 
 void createShader(){
@@ -232,17 +191,22 @@ int main() {
    int radiusNumbers = 36;
    float radius = 1.0f;
    // createTriangle();
-   createTriangle3D();
-   // createRectangle();
+   // createTriangle3D();
+   createRectangle();
    // createTrapezoid();
-   // createCircle(radius, radiusNumbers);
+   createCircle(radius, radiusNumbers);
    // compileShader();
    createShader();
 
    GLuint uniformModel = 0;
    GLuint uniformProjection = 0;
 
-   glm::mat4 projection = glm::perspective(45.0f, (GLfloat) mainWindow->getBufferHeight() / (GLfloat) mainWindow->getBufferHeight(), 0.1f, 100.0f);
+   glm::mat4 projection = glm::perspective(
+       glm::radians(45.0f),
+       (GLfloat) mainWindow->getBufferWidth() / (GLfloat) mainWindow->getBufferHeight(),
+       0.1f,
+       100.0f
+   );
 
    // Loop until window closed
    while(!mainWindow->getShouldClose()){
@@ -272,14 +236,26 @@ int main() {
        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-       // glUseProgram(shader);
        shaders[0]->useShader();
        uniformModel = shaders[0]->getModelLocation();
        uniformProjection = shaders[0]->getProjectionLocation();
 
+       // Mesh 1
        glm::mat4 model = glm::mat4(1.0f);
 
-       model = glm::translate(model, glm::vec3(0.0f, 0.0f, -2.5f));
+       model = glm::translate(model, glm::vec3(0.0f, 0.5f, -2.5f));
+       model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 0.0f, 1.0f));
+       model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
+
+       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+       glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
+
+       meshes[0]->RenderMesh();
+
+       // Mesh 2
+       model = glm::mat4(1.0f);
+
+       model = glm::translate(model, glm::vec3(0.0f, -0.5f, -2.5f));
        model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 0.0f));
        model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
 
@@ -287,7 +263,7 @@ int main() {
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
        glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
 
-       meshes[0]->RenderMesh();
+       meshes[1]->RenderMesh();
 
        glUseProgram(0);
 
