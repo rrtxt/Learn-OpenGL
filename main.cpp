@@ -1,6 +1,8 @@
 #include "include/Mesh.h"
 #include "include/Shader.h"
 #include "include/Windows.h"
+#include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <glm/common.hpp>
 #include <glm/ext/matrix_clip_space.hpp>
@@ -18,6 +20,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <string.h>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 // Window Dimensions
@@ -195,17 +199,17 @@ void createIcosahedron(float radius){
     }
 
     // Save to vertices with color
-    GLfloat vertices[12 * 6];
+    std::vector<GLfloat> vertices;
     for (int i = 0; i < 12; i++) {
-        vertices[i*6 + 0] = pos[i].x;
-        vertices[i*6 + 1] = pos[i].y;
-        vertices[i*6 + 2] = pos[i].z;
-        vertices[i*6 + 3] = pos[i].x;
-        vertices[i*6 + 4] = pos[i].y;
-        vertices[i*6 + 5] = pos[i].z;
+        vertices.push_back(pos[i].x);
+        vertices.push_back(pos[i].y);
+        vertices.push_back(pos[i].z);
+        vertices.push_back(pos[i].x);
+        vertices.push_back(pos[i].y);
+        vertices.push_back(pos[i].z);
     }
 
-    GLuint indices[60] = {
+    std::vector<GLuint> indices = {
         // top cap around vertex 0
         0,4,8,   0,8,2,   0,2,10,  0,10,6,  0,6,4,
         // bottom cap around vertex 3
@@ -216,9 +220,113 @@ void createIcosahedron(float radius){
     };
 
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 72, indices, 60);
+    obj->CreateMesh(vertices.data(), vertices.size(), indices.data(), indices.size());
     meshes.push_back(obj);
 }
+
+
+struct Triangle {
+    uint32_t v0, v1, v2;
+};
+
+uint64_t makeEdgeKey(uint32_t a, uint32_t b){
+    return (uint64_t)std::min(a, b) << 32 | std::max(a, b);
+}
+
+uint32_t getMidpoint(
+    uint32_t a, uint32_t b,
+    std::vector<glm::vec3>& vertices,
+    std::unordered_map<uint64_t,
+    uint32_t>& cache, float radius) {
+        uint64_t key = makeEdgeKey(a, b);
+        auto it = cache.find(key);
+        if (it != cache.end()){
+            return it->second;
+        }
+
+        glm::vec3 mid = glm::normalize((vertices[a] + vertices[b]) * 0.5f) * radius;
+
+        uint32_t index = vertices.size();
+        vertices.push_back(mid);
+        cache[key] = index;
+
+        return index;
+}
+
+void createIcosphere(float radius, int subDivision){
+    float ratio = FLOAT_GOLDEN_RATIO;
+
+    // Generating vertex
+    std::vector<glm::vec3> vertices = {
+        {0, 1, ratio}, {0, 1, -ratio}, {0, -1, ratio}, {0, -1, -ratio},
+        {1, ratio, 0}, {1, -ratio, 0}, {-1, ratio, 0}, {-1, -ratio, 0},
+        {ratio, 0, 1}, {ratio, 0, -1}, {-ratio, 0, 1}, {-ratio, 0, -1}
+    };
+
+    // Normalize to radisu
+    for (int i = 0; i < 12; i++){
+        vertices[i] = glm::normalize(vertices[i]) * radius;
+    }
+
+    std::vector<Triangle> triangles = {
+        // top cap around vertex 0
+        {0,4,8},   {0,8,2},   {0,2,10},  {0,10,6},  {0,6,4},
+        // bottom cap around vertex 3
+        {3,5,9},   {3,9,1},   {3,1,11},  {3,11,7},  {3,7,5},
+        // band (10 triangles)
+        {4,8,9},   {8,2,5},   {2,10,7},  {10,6,11}, {6,4,1},
+        {5,9,8},   {9,1,4},   {1,11,6},  {11,7,10}, {7,5,2}
+    };
+
+    for (int i = 0; i < subDivision; i++){
+        std::unordered_map<uint64_t, uint32_t> midpointCache;
+        std::vector<Triangle> newTriangles;
+
+        for (const Triangle& t : triangles) {
+           uint32_t a = t.v0;
+           uint32_t b = t.v1;
+           uint32_t c = t.v2;
+
+           uint32_t ab = getMidpoint(a, b, vertices, midpointCache, radius);
+           uint32_t bc = getMidpoint(b, c, vertices, midpointCache, radius);
+           uint32_t ca = getMidpoint(c, a, vertices, midpointCache, radius);
+
+           newTriangles.push_back({a, ab, ca});
+           newTriangles.push_back({b, ab, bc});
+           newTriangles.push_back({c, bc, ca});
+           newTriangles.push_back({ab, bc, ca});
+        }
+
+        triangles = std::move(newTriangles);
+    }
+
+
+    std::vector<GLfloat> meshVertices;
+    std::vector<GLuint> meshIndices;
+
+    for (const auto& v : vertices){
+        // Triangle position
+        meshVertices.push_back(v.x);
+        meshVertices.push_back(v.y);
+        meshVertices.push_back(v.z);
+
+        // Triangle color
+        meshVertices.push_back(glm::normalize(v).x);
+        meshVertices.push_back(glm::normalize(v).y);
+        meshVertices.push_back(glm::normalize(v).z);
+    }
+
+    for (const Triangle& t : triangles){
+        meshIndices.push_back(t.v0);
+        meshIndices.push_back(t.v1);
+        meshIndices.push_back(t.v2);
+    }
+
+    Mesh *obj = new Mesh();
+    obj->CreateMesh(meshVertices.data(), meshVertices.size(), meshIndices.data(), meshIndices.size());
+    meshes.push_back(obj);
+}
+
 
 void createShader(){
     Shader *shader = new Shader();
@@ -237,7 +345,8 @@ int main() {
    // createRectangle();
    // createTrapezoid();
    // createCircle(radius, radiusNumbers);
-   createIcosahedron(1);
+   // createIcosahedron(1);
+   createIcosphere(0.5, 5);
    // compileShader();
    createShader();
 
