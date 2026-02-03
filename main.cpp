@@ -8,6 +8,8 @@
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <cmath>
+#include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
 #include <stdio.h>
 #include <GL/glew.h>
 #include <GL/gl.h>
@@ -20,14 +22,13 @@
 
 // Window Dimensions
 const GLfloat WIDTH = 800, HEIGHT = 600;
+const float FLOAT_GOLDEN_RATIO = glm::golden_ratio<float>();
 const float  toRadians = M_PI / 180.0f;
 
 Windows *mainWindow;
 
 std::vector<Mesh*> meshes;
 std::vector<Shader*> shaders;
-GLuint VBO, VAO;
-GLuint EBO;
 
 bool direction = true;
 float triOffset = 0.0f;
@@ -178,6 +179,47 @@ void createCircle(float radius, int totalRadius){
     meshes.push_back(obj);
 }
 
+void createIcosahedron(float radius){
+    float ratio = FLOAT_GOLDEN_RATIO;
+
+    // Generating vertex
+    glm::vec3 pos[12] = {
+        {0, 1, ratio}, {0, 1, -ratio}, {0, -1, ratio}, {0, -1, -ratio},
+        {1, ratio, 0}, {1, -ratio, 0}, {-1, ratio, 0}, {-1, -ratio, 0},
+        {ratio, 0, 1}, {ratio, 0, -1}, {-ratio, 0, 1}, {-ratio, 0, -1}
+    };
+
+    // Normalize to radisu
+    for (int i =0; i < 12; i++){
+        pos[i] = glm::normalize(pos[i]) * radius;
+    }
+
+    // Save to vertices with color
+    GLfloat vertices[12 * 6];
+    for (int i = 0; i < 12; i++) {
+        vertices[i*6 + 0] = pos[i].x;
+        vertices[i*6 + 1] = pos[i].y;
+        vertices[i*6 + 2] = pos[i].z;
+        vertices[i*6 + 3] = pos[i].x;
+        vertices[i*6 + 4] = pos[i].y;
+        vertices[i*6 + 5] = pos[i].z;
+    }
+
+    GLuint indices[60] = {
+        // top cap around vertex 0
+        0,4,8,   0,8,2,   0,2,10,  0,10,6,  0,6,4,
+        // bottom cap around vertex 3
+        3,5,9,   3,9,1,   3,1,11,  3,11,7,  3,7,5,
+        // band (10 triangles)
+        4,8,9,   8,2,5,   2,10,7,  10,6,11, 6,4,1,
+        5,9,8,   9,1,4,   1,11,6,  11,7,10, 7,5,2
+    };
+
+    Mesh *obj = new Mesh();
+    obj->CreateMesh(vertices, 72, indices, 60);
+    meshes.push_back(obj);
+}
+
 void createShader(){
     Shader *shader = new Shader();
     shader->createFromFile(vShader, fShader);
@@ -192,9 +234,10 @@ int main() {
    float radius = 1.0f;
    // createTriangle();
    // createTriangle3D();
-   createRectangle();
+   // createRectangle();
    // createTrapezoid();
-   createCircle(radius, radiusNumbers);
+   // createCircle(radius, radiusNumbers);
+   createIcosahedron(1);
    // compileShader();
    createShader();
 
@@ -243,9 +286,9 @@ int main() {
        // Mesh 1
        glm::mat4 model = glm::mat4(1.0f);
 
-       model = glm::translate(model, glm::vec3(0.0f, 0.5f, -2.5f));
-       model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 0.0f, 1.0f));
-       model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
+       model = glm::translate(model, glm::vec3(0.0f, 0.0f, -3.0f));
+       model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 1.0f));
+       // model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
 
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
        glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
@@ -253,17 +296,17 @@ int main() {
        meshes[0]->RenderMesh();
 
        // Mesh 2
-       model = glm::mat4(1.0f);
+       // model = glm::mat4(1.0f);
 
-       model = glm::translate(model, glm::vec3(0.0f, -0.5f, -2.5f));
-       model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 0.0f));
-       model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
+       // model = glm::translate(model, glm::vec3(0.0f, -0.5f, -2.5f));
+       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 0.0f));
+       // model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
 
        // glUniform1f(uniformModel, triOffset);
-       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
-       glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
+       // glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+       // glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
 
-       meshes[1]->RenderMesh();
+       // meshes[1]->RenderMesh();
 
        glUseProgram(0);
 
