@@ -16,4 +16,9 @@ class Windows {
     private:
     GLFWwindow *mainWindow;
     GLint bufferWidth, bufferHeight;
+
+    bool keys[1024];
+
+    void createCallbacks();
+    static void handleKeys(GLFWwindow* window, int keys, int code, int action, int mode);
 };

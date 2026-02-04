@@ -1,5 +1,6 @@
 #include "include/Windows.h"
 #include "include/Mesh.h"
+#include <GLFW/glfw3.h>
 #include <cstdio>
 #include <sec_api/stdio_s.h>
 
@@ -44,6 +45,9 @@ void Windows::Initialize(){
     // Get context for GLFW to use
     glfwMakeContextCurrent(mainWindow);
 
+    // Initialize mouse and k4eys handler callbacks
+    createCallbacks();
+
     // Allow modern extension features
     glewExperimental = GL_TRUE;
 
@@ -54,9 +58,30 @@ void Windows::Initialize(){
         return;
     }
 
+    glfwSetWindowUserPointer(mainWindow, this);
+
     // Setup viewport size
     glViewport(0, 0, bufferWidth, bufferHeight);
 
     glEnable(GL_DEPTH_TEST);
+}
 
+void Windows::createCallbacks(){
+   glfwSetKeyCallback(mainWindow, handleKeys);
+}
+
+void Windows::handleKeys(GLFWwindow* window, int key, int code, int action, int mode){
+   Windows* theWindows = static_cast<Windows*>(glfwGetWindowUserPointer(window));
+
+   if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS){
+       glfwSetWindowShouldClose(window, GL_TRUE);
+   }
+
+   if (key >= 0 && key < 1024){
+       if (action == GLFW_PRESS){
+           theWindows->keys[key] = true;
+       } else if (action == GLFW_RELEASE){
+           theWindows->keys[key] = false;
+       }
+   }
 }
