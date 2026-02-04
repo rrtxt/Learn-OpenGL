@@ -1,0 +1,1 @@
+This is my journey of learning OpenGL. OpenGL is graphics library or API that enable us to utilize GPU for visual rendering. As far as i know, OpenGL has been used for game develompent, 3d rendering, and physics simulation. My goals of learning OpenGL is to understand deeper about how game visually work and creating my own game engine and also physics engine.
