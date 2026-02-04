@@ -15,6 +15,7 @@ class Camera{
             GLfloat startTurnSpeed
         );
         void keyControl(bool* keys, GLfloat deltatime);
+        void mouseControl(GLfloat xChange, GLfloat yChange);
         glm::mat4 calculateViewMatrix();
         ~Camera();
 

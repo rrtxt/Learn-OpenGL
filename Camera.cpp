@@ -1,4 +1,5 @@
 #include "include/Camera.h"
+#include "include/Mesh.h"
 #include <GLFW/glfw3.h>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -48,6 +49,24 @@ void Camera::keyControl(bool* keys, GLfloat deltatime){
     if (keys[GLFW_KEY_D]) {
         position += right * movementSpeed * deltatime;
     }
+}
+
+void Camera::mouseControl(GLfloat xChange, GLfloat yChange){
+    xChange *= turnSpeed;
+    yChange *= turnSpeed;
+
+    yaw += xChange;
+    pitch += yChange;
+
+    if (pitch > 89.0f){
+        pitch = 89.0f;
+    }
+
+    if (pitch < -89.0f){
+        pitch = -89.0f;
+    }
+
+    update();
 }
 
 glm::mat4 Camera::calculateViewMatrix(){

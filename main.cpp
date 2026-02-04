@@ -347,16 +347,16 @@ int main() {
    int radiusNumbers = 36;
    float radius = 1.0f;
    // createTriangle();
-   // createTriangle3D();
+   createTriangle3D();
    // createRectangle();
    // createTrapezoid();
    // createCircle(radius, radiusNumbers);
    // createIcosahedron(1);
-   createIcosphere(0.5, 5);
+   // createIcosphere(0.5, 5);
    // compileShader();
    createShader();
 
-   camera = new Camera(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), 90.0f, 0, 5.0f, 1.0f);
+   camera = new Camera(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0, 5.0f, 1.0f);
 
    GLuint uniformModel = 0;
    GLuint uniformProjection = 0;
@@ -379,6 +379,7 @@ int main() {
        glfwPollEvents();
 
        camera->keyControl(mainWindow->getKeys(), deltatime);
+       camera->mouseControl(mainWindow->getXChange(), mainWindow->getYChange());
 
        if (direction){
            triOffset += triIncrement;

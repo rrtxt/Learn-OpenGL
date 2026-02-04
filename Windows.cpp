@@ -10,6 +10,10 @@ Windows::Windows(){
 
     xChange = 0.0f;
     yChange = 0.0f;
+
+    firstMouseMove = true;
+    lastX = (float) bufferWidth / 2;
+    lastY = (float) bufferHeight / 2;
 }
 
 Windows::Windows(GLint width, GLint height){
@@ -18,6 +22,10 @@ Windows::Windows(GLint width, GLint height){
 
     xChange = 0.0f;
     yChange = 0.0f;
+
+    firstMouseMove = true;
+    lastX = (float) bufferWidth / 2;
+    lastY = (float) bufferHeight / 2;
 }
 
 void Windows::Initialize(){
@@ -86,7 +94,7 @@ GLfloat Windows::getXChange(){
 
 GLfloat Windows::getYChange(){
     GLfloat changes = yChange;
-    xChange = 0;
+    yChange = 0;
     return changes;
 }
 
@@ -116,5 +124,8 @@ void Windows::handleMouse(GLFWwindow* window, double xPos, double yPos){
     }
 
     theWindows->xChange = xPos - theWindows->lastX;
-    theWindows->yChange = yPos - theWindows->lastY;
+    theWindows->yChange = theWindows->lastY - yPos;
+
+    theWindows->lastX = xPos;
+    theWindows->lastY = yPos;
 }
