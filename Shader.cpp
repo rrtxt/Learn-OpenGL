@@ -54,6 +54,10 @@ GLuint Shader::getProjectionLocation(){
     return uniformProjection;
 }
 
+GLuint Shader::getViewLocation(){
+    return uniformView;
+}
+
 void Shader::addShader(GLuint program, const char* shaderCode, GLenum shaderType){
     GLuint shader = glCreateShader(shaderType);
 
@@ -111,6 +115,7 @@ void Shader::compileShader(const char* vertexCode, const char* fragmentCode){
 
     uniformModel = glGetUniformLocation(shaderID, "model");
     uniformProjection = glGetUniformLocation(shaderID, "projection");
+    uniformView = glGetUniformLocation(shaderID, "view");
 }
 
 void Shader::useShader(){
@@ -125,6 +130,7 @@ void Shader::clearShader(){
 
     uniformModel = 0;
     uniformProjection = 0;
+    uniformView = 0;
 }
 
 Shader::~Shader(){

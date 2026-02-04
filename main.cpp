@@ -1,3 +1,4 @@
+#include "include/Camera.h"
 #include "include/Mesh.h"
 #include "include/Shader.h"
 #include "include/Windows.h"
@@ -30,6 +31,11 @@ const float FLOAT_GOLDEN_RATIO = glm::golden_ratio<float>();
 const float  toRadians = M_PI / 180.0f;
 
 Windows *mainWindow;
+
+Camera *camera;
+
+GLfloat deltatime = 0;
+GLfloat lastTime = 0;
 
 std::vector<Mesh*> meshes;
 std::vector<Shader*> shaders;
@@ -350,8 +356,11 @@ int main() {
    // compileShader();
    createShader();
 
+   camera = new Camera(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), 90.0f, 0, 5.0f, 1.0f);
+
    GLuint uniformModel = 0;
    GLuint uniformProjection = 0;
+   GLuint uniformView = 0;
 
    glm::mat4 projection = glm::perspective(
        glm::radians(45.0f),
@@ -362,8 +371,15 @@ int main() {
 
    // Loop until window closed
    while(!mainWindow->getShouldClose()){
+       GLfloat now = glfwGetTime();
+       deltatime = now - lastTime;
+       lastTime = now;
+
        // Get and handle user input
        glfwPollEvents();
+
+       camera->keyControl(mainWindow->getKeys(), deltatime);
+
        if (direction){
            triOffset += triIncrement;
        } else {
@@ -391,6 +407,7 @@ int main() {
        shaders[0]->useShader();
        uniformModel = shaders[0]->getModelLocation();
        uniformProjection = shaders[0]->getProjectionLocation();
+       uniformView = shaders[0]->getViewLocation();
 
        // Mesh 1
        glm::mat4 model = glm::mat4(1.0f);
@@ -401,21 +418,9 @@ int main() {
 
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
        glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
+       glUniformMatrix4fv(uniformView, 1, GL_FALSE, glm::value_ptr(camera->calculateViewMatrix()));
 
        meshes[0]->RenderMesh();
-
-       // Mesh 2
-       // model = glm::mat4(1.0f);
-
-       // model = glm::translate(model, glm::vec3(0.0f, -0.5f, -2.5f));
-       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 0.0f));
-       // model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
-
-       // glUniform1f(uniformModel, triOffset);
-       // glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
-       // glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
-
-       // meshes[1]->RenderMesh();
 
        glUseProgram(0);
 

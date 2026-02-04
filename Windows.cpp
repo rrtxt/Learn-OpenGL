@@ -7,11 +7,17 @@
 Windows::Windows(){
     bufferWidth = 600;
     bufferHeight = 800;
+
+    xChange = 0.0f;
+    yChange = 0.0f;
 }
 
 Windows::Windows(GLint width, GLint height){
     bufferWidth = width;
     bufferHeight = height;
+
+    xChange = 0.0f;
+    yChange = 0.0f;
 }
 
 void Windows::Initialize(){
@@ -111,6 +117,4 @@ void Windows::handleMouse(GLFWwindow* window, double xPos, double yPos){
 
     theWindows->xChange = xPos - theWindows->lastX;
     theWindows->yChange = yPos - theWindows->lastY;
-
-    printf("x:%.6f, y:%.6f \n", theWindows->xChange, theWindows->yChange);
 }
