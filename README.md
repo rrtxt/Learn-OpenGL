@@ -1,0 +1,5 @@
+## Learn 1: Vertex and Shader
+
+So basically every visual that we see on computer are practically a dot called vertex. In OpenGL there are thing such as VAO and VBO act as container for this vertex. VBO (Virtual Buffer Object) used to store the vertex information like, position, color, etc. While VAO (Virtual Array Object) used to store array of vertex that needed for rendering an object. Basically when we want to render a thing we need to initialize VAO and then VBO, after that we can linked the VBO into the VAO.
+
+Another things that about OpenGL is shader. In my understanding, shader is program that we can use to operate around visual in the GPU side. With this shader we can basically operate color, lighting, texture, and many other things. Currently, i only use shader to calculate vertex position around screen and world position. With this shader i can easily move, scale, and rotate a vertex. I also have fragment shader that used to add color to the fragment (shape). One thing that i notice is this shader wil handle value interpolation by on its own, so if we set two point with different color, they will automatically add "gradient" effect to it.
