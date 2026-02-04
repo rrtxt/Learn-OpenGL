@@ -10,6 +10,10 @@ class Windows {
     GLfloat getBufferWidth(){ return bufferWidth; };
     GLfloat getBufferHeight(){ return bufferHeight; };
 
+    bool* getKeys() { return keys; };
+    GLfloat getXChange();
+    GLfloat getYChange();
+
     void swapBuffer(){ glfwSwapBuffers(mainWindow); };
     bool getShouldClose(){ return glfwWindowShouldClose(mainWindow); };
 
@@ -17,8 +21,15 @@ class Windows {
     GLFWwindow *mainWindow;
     GLint bufferWidth, bufferHeight;
 
+    GLfloat lastX;
+    GLfloat lastY;
+    GLfloat xChange;
+    GLfloat yChange;
+    bool firstMouseMove;
+
     bool keys[1024];
 
     void createCallbacks();
     static void handleKeys(GLFWwindow* window, int keys, int code, int action, int mode);
+    static void handleMouse(GLFWwindow* window, double xPos, double yPos);
 };

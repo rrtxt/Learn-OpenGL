@@ -47,6 +47,7 @@ void Windows::Initialize(){
 
     // Initialize mouse and k4eys handler callbacks
     createCallbacks();
+    glfwSetInputMode(mainWindow, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     // Allow modern extension features
     glewExperimental = GL_TRUE;
@@ -68,6 +69,19 @@ void Windows::Initialize(){
 
 void Windows::createCallbacks(){
    glfwSetKeyCallback(mainWindow, handleKeys);
+   glfwSetCursorPosCallback(mainWindow, handleMouse);
+}
+
+GLfloat Windows::getXChange(){
+   GLfloat changes = xChange;
+   xChange = 0;
+   return changes;
+}
+
+GLfloat Windows::getYChange(){
+    GLfloat changes = yChange;
+    xChange = 0;
+    return changes;
 }
 
 void Windows::handleKeys(GLFWwindow* window, int key, int code, int action, int mode){
@@ -84,4 +98,19 @@ void Windows::handleKeys(GLFWwindow* window, int key, int code, int action, int 
            theWindows->keys[key] = false;
        }
    }
+}
+
+void Windows::handleMouse(GLFWwindow* window, double xPos, double yPos){
+    Windows* theWindows = static_cast<Windows*>(glfwGetWindowUserPointer(window));
+
+    if (theWindows->firstMouseMove){
+        theWindows->lastX = xPos;
+        theWindows->lastY = yPos;
+        theWindows->firstMouseMove = false;
+    }
+
+    theWindows->xChange = xPos - theWindows->lastX;
+    theWindows->yChange = yPos - theWindows->lastY;
+
+    printf("x:%.6f, y:%.6f \n", theWindows->xChange, theWindows->yChange);
 }
