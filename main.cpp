@@ -1,7 +1,11 @@
+#define STB_IMAGE_IMPLEMENTATION
+
 #include "include/Camera.h"
 #include "include/Mesh.h"
 #include "include/Shader.h"
 #include "include/Windows.h"
+#include "include/Texture.h"
+#include "include/stb_image.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -20,7 +24,6 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include <string.h>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -59,6 +62,9 @@ static const char* vShader = "./shaders/vertex.glsl";
 // Fragment Shader
 static const char* fShader ="./shaders/fragment.glsl";
 
+Texture *brickTexture;
+Texture *dirtTexture;
+
 void createTriangle(){
     GLfloat vertices[] = {
         -1.0f, -1.0f, 0.0f, 1, 0, 0,
@@ -75,10 +81,11 @@ void createTriangle(){
 
 void createTriangle3D(){
     GLfloat vertices[] = {
-        -1.0f, -1.0f, 0.0f, 1, 0, 0,
-        0.0f, 1.0f, 0.0f,   0, 1, 0,
-        1.0f, -1.0f, 0.0f,  0, 0, 1,
-        0.0f, -1.0f, -1.0f,  1, 1, 0
+        // position             // color    // texture
+        -1.0f, -1.0f, 0.0f,     1, 0, 0,    0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f,       0, 1, 0,    0.5f, 1.0f,
+        1.0f, -1.0f, 0.0f,      0, 0, 1,    1.0f, 0.0f,
+        0.0f, -1.0f, -1.0f,     1, 1, 0,    0.5f, 0.0f
     };
 
     GLuint indices[] = {
@@ -89,17 +96,17 @@ void createTriangle3D(){
     };
 
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 24, indices, 12);
+    obj->CreateMesh(vertices, 32, indices, 12);
     meshes.push_back(obj);
 }
 
 void createRectangle(){
     GLfloat vertices[] = {
-        // pos               // color
-        -1.0f,  1.0f, 0.0f,   1, 0, 0, // v0
-        -1.0f, -1.0f, 0.0f,   0, 1, 0, // v1
-         1.0f, -1.0f, 0.0f,   0, 0, 1, // v2
-         1.0f,  1.0f, 0.0f,   1, 1, 0  // v3
+        // pos               // color   // texture
+        -1.0f,  1.0f, 0.0f,   1, 0, 0,  0.0f, 1.0f, // v0
+        -1.0f, -1.0f, 0.0f,   0, 1, 0,  0.0f, 0.0f, // v1
+         1.0f, -1.0f, 0.0f,   0, 0, 1,  1.0f, 0.0f, // v2
+         1.0f,  1.0f, 0.0f,   1, 1, 0,  1.0f, 1.0f // v3
     };
 
     GLuint indices[] = {
@@ -108,7 +115,7 @@ void createRectangle(){
     };
 
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 24, indices, 6);
+    obj->CreateMesh(vertices, 32, indices, 6);
     meshes.push_back(obj);
 }
 
@@ -347,8 +354,8 @@ int main() {
    int radiusNumbers = 36;
    float radius = 1.0f;
    // createTriangle();
-   createTriangle3D();
-   // createRectangle();
+   // createTriangle3D();
+   createRectangle();
    // createTrapezoid();
    // createCircle(radius, radiusNumbers);
    // createIcosahedron(1);
@@ -357,6 +364,12 @@ int main() {
    createShader();
 
    camera = new Camera(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0, 5.0f, 1.0f);
+
+   brickTexture = new Texture("./assets/texture/brick.png");
+   brickTexture->loadTexture();
+
+   dirtTexture = new Texture("./assets/texture/dirt.png");
+   dirtTexture->loadTexture();
 
    GLuint uniformModel = 0;
    GLuint uniformProjection = 0;
@@ -420,7 +433,7 @@ int main() {
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
        glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
        glUniformMatrix4fv(uniformView, 1, GL_FALSE, glm::value_ptr(camera->calculateViewMatrix()));
-
+       brickTexture->useTexture();
        meshes[0]->RenderMesh();
 
        glUseProgram(0);
