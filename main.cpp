@@ -1,3 +1,4 @@
+#include "include/Light.h"
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "include/Camera.h"
@@ -36,6 +37,11 @@ const float  toRadians = M_PI / 180.0f;
 Windows *mainWindow;
 
 Camera *camera;
+Light *light;
+glm::vec3 lightColor = glm::vec3(1.0f, 1.0f, 1.0f);
+GLfloat ambientIntensity = 0.4f;
+glm::vec3 diffuseDirection = glm::vec3(2.0f, 1.0f, -2.0f);
+GLfloat diffuseIntensity = 1.0f;
 
 GLfloat deltatime = 0;
 GLfloat lastTime = 0;
@@ -65,6 +71,34 @@ static const char* fShader ="./shaders/fragment.glsl";
 Texture *brickTexture;
 Texture *dirtTexture;
 
+void calcAverageNormals(unsigned int * indices, unsigned int indiceCount, GLfloat * vertices, unsigned int verticeCount,
+						unsigned int vLength, unsigned int normalOffset)
+{
+	for (size_t i = 0; i < indiceCount; i += 3)
+	{
+		unsigned int in0 = indices[i] * vLength;
+		unsigned int in1 = indices[i + 1] * vLength;
+		unsigned int in2 = indices[i + 2] * vLength;
+		glm::vec3 v1(vertices[in1] - vertices[in0], vertices[in1 + 1] - vertices[in0 + 1], vertices[in1 + 2] - vertices[in0 + 2]);
+		glm::vec3 v2(vertices[in2] - vertices[in0], vertices[in2 + 1] - vertices[in0 + 1], vertices[in2 + 2] - vertices[in0 + 2]);
+		glm::vec3 normal = glm::cross(v1, v2);
+		normal = glm::normalize(normal);
+
+		in0 += normalOffset; in1 += normalOffset; in2 += normalOffset;
+		vertices[in0] += normal.x; vertices[in0 + 1] += normal.y; vertices[in0 + 2] += normal.z;
+		vertices[in1] += normal.x; vertices[in1 + 1] += normal.y; vertices[in1 + 2] += normal.z;
+		vertices[in2] += normal.x; vertices[in2 + 1] += normal.y; vertices[in2 + 2] += normal.z;
+	}
+
+	for (size_t i = 0; i < verticeCount / vLength; i++)
+	{
+		unsigned int nOffset = i * vLength + normalOffset;
+		glm::vec3 vec(vertices[nOffset], vertices[nOffset + 1], vertices[nOffset + 2]);
+		vec = glm::normalize(vec);
+		vertices[nOffset] = vec.x; vertices[nOffset + 1] = vec.y; vertices[nOffset + 2] = vec.z;
+	}
+}
+
 void createTriangle(){
     GLfloat vertices[] = {
         -1.0f, -1.0f, 0.0f, 1, 0, 0,
@@ -81,11 +115,11 @@ void createTriangle(){
 
 void createTriangle3D(){
     GLfloat vertices[] = {
-        // position             // color    // texture
-        -1.0f, -1.0f, 0.0f,     1, 0, 0,    0.0f, 0.0f,
-        0.0f, 1.0f, 0.0f,       0, 1, 0,    0.5f, 1.0f,
-        1.0f, -1.0f, 0.0f,      0, 0, 1,    1.0f, 0.0f,
-        0.0f, -1.0f, -1.0f,     1, 1, 0,    0.5f, 0.0f
+        // position             // color    // texture      // Normal (xyz)
+        -1.0f, -1.0f, 0.0f,     1, 0, 0,    0.0f, 0.0f,     0.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f,       0, 1, 0,    0.5f, 1.0f,     0.0f, 0.0f, 0.0f,
+        1.0f, -1.0f, 0.0f,      0, 0, 1,    1.0f, 0.0f,     0.0f, 0.0f, 0.0f,
+        0.0f, -1.0f, -1.0f,     1, 1, 0,    0.5f, 0.0f,     0.0f, 0.0f, 0.0f
     };
 
     GLuint indices[] = {
@@ -95,18 +129,20 @@ void createTriangle3D(){
         0, 2, 3
     };
 
+    calcAverageNormals(indices, 12, vertices, 44, 11, 8);
+
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 32, indices, 12);
+    obj->CreateMesh(vertices, 44, indices, 12);
     meshes.push_back(obj);
 }
 
 void createRectangle(){
     GLfloat vertices[] = {
-        // pos               // color   // texture
-        -1.0f,  1.0f, 0.0f,   1, 0, 0,  0.0f, 1.0f, // v0
-        -1.0f, -1.0f, 0.0f,   0, 1, 0,  0.0f, 0.0f, // v1
-         1.0f, -1.0f, 0.0f,   0, 0, 1,  1.0f, 0.0f, // v2
-         1.0f,  1.0f, 0.0f,   1, 1, 0,  1.0f, 1.0f // v3
+        // pos               // color   // texture      // Normal
+        -1.0f,  1.0f, 0.0f,   1, 0, 0,  0.0f, 1.0f,     0.0f, 0.0f, 0.0f,// v0
+        -1.0f, -1.0f, 0.0f,   0, 1, 0,  0.0f, 0.0f,     0.0f, 0.0f, 0.0f,// v1
+         1.0f, -1.0f, 0.0f,   0, 0, 1,  1.0f, 0.0f,     0.0f, 0.0f, 0.0f,// v2
+         1.0f,  1.0f, 0.0f,   1, 1, 0,  1.0f, 1.0f,     0.0f, 0.0f, 0.0f // v3
     };
 
     GLuint indices[] = {
@@ -354,13 +390,12 @@ int main() {
    int radiusNumbers = 36;
    float radius = 1.0f;
    // createTriangle();
-   // createTriangle3D();
-   createRectangle();
+   createTriangle3D();
+   // createRectangle();
    // createTrapezoid();
    // createCircle(radius, radiusNumbers);
    // createIcosahedron(1);
    // createIcosphere(0.5, 5);
-   // compileShader();
    createShader();
 
    camera = new Camera(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0, 5.0f, 1.0f);
@@ -371,9 +406,15 @@ int main() {
    dirtTexture = new Texture("./assets/texture/dirt.png");
    dirtTexture->loadTexture();
 
+   light = new Light(lightColor, ambientIntensity, diffuseDirection, diffuseIntensity);
+
    GLuint uniformModel = 0;
    GLuint uniformProjection = 0;
    GLuint uniformView = 0;
+   GLuint uniformAmbientColor = 0;
+   GLuint uniformAmbientIntensity = 0;
+   GLuint uniformDiffuseDirection = 0;
+   GLuint uniformDiffuseIntensity = 0;
 
    glm::mat4 projection = glm::perspective(
        glm::radians(45.0f),
@@ -422,6 +463,10 @@ int main() {
        uniformModel = shaders[0]->getModelLocation();
        uniformProjection = shaders[0]->getProjectionLocation();
        uniformView = shaders[0]->getViewLocation();
+       uniformAmbientColor = shaders[0]->getAmbientColorLocation();
+       uniformAmbientIntensity = shaders[0]->getAmbientIntensityLocation();
+       uniformDiffuseDirection = shaders[0]->getDiffuseDirectionLocation();
+       uniformDiffuseIntensity = shaders[0]->getDiffuseIntensityLocation();
 
        // Mesh 1
        glm::mat4 model = glm::mat4(1.0f);
@@ -433,6 +478,7 @@ int main() {
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
        glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
        glUniformMatrix4fv(uniformView, 1, GL_FALSE, glm::value_ptr(camera->calculateViewMatrix()));
+       light->useLight(uniformAmbientColor, uniformAmbientIntensity, uniformDiffuseDirection, uniformDiffuseIntensity);
        brickTexture->useTexture();
        meshes[0]->RenderMesh();
 

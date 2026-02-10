@@ -58,6 +58,22 @@ GLuint Shader::getViewLocation(){
     return uniformView;
 }
 
+GLuint Shader::getAmbientColorLocation(){
+    return uniformAmbientColor;
+}
+
+GLuint Shader::getAmbientIntensityLocation(){
+    return uniformAmbientIntensity;
+}
+
+GLuint Shader::getDiffuseDirectionLocation(){
+    return uniformDiffuseDirection;
+}
+
+GLuint Shader::getDiffuseIntensityLocation(){
+    return uniformDiffuseIntensity;
+}
+
 void Shader::addShader(GLuint program, const char* shaderCode, GLenum shaderType){
     GLuint shader = glCreateShader(shaderType);
 
@@ -116,6 +132,10 @@ void Shader::compileShader(const char* vertexCode, const char* fragmentCode){
     uniformModel = glGetUniformLocation(shaderID, "model");
     uniformProjection = glGetUniformLocation(shaderID, "projection");
     uniformView = glGetUniformLocation(shaderID, "view");
+    uniformAmbientColor = glGetUniformLocation(shaderID, "directionalLight.color");
+    uniformAmbientIntensity = glGetUniformLocation(shaderID, "directionalLight.ambientIntensity");
+    uniformDiffuseDirection = glGetUniformLocation(shaderID, "directionalLight.direction");
+    uniformDiffuseIntensity = glGetUniformLocation(shaderID, "directionalLight.diffuseIntensity");
 }
 
 void Shader::useShader(){
