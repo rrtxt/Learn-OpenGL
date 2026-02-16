@@ -1,4 +1,7 @@
-#include "include/Light.h"
+#include "include/DirectionalLight.h"
+#include "include/PointLight.h"
+#include "include/SpotLight.h"
+#include "include/Material.h"
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "include/Camera.h"
@@ -37,11 +40,17 @@ const float  toRadians = M_PI / 180.0f;
 Windows *mainWindow;
 
 Camera *camera;
-Light *light;
+DirectionalLight *directionalLight;
+PointLight pointLights[MAX_POINT_LIGHTS];
+unsigned int pointLightCount = 0;
+SpotLight *spotLight;
+Material *material;
 glm::vec3 lightColor = glm::vec3(1.0f, 1.0f, 1.0f);
-GLfloat ambientIntensity = 0.4f;
+GLfloat ambientIntensity = 0.1f;
 glm::vec3 diffuseDirection = glm::vec3(2.0f, 1.0f, -2.0f);
 GLfloat diffuseIntensity = 1.0f;
+GLfloat shininess = 32;
+GLfloat specularIntensity = 1.0f;
 
 GLfloat deltatime = 0;
 GLfloat lastTime = 0;
@@ -150,20 +159,22 @@ void createRectangle(){
         0, 2, 3
     };
 
+    calcAverageNormals(indices, 6, vertices, 44, 11, 8);
+
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 32, indices, 6);
+    obj->CreateMesh(vertices, 44, indices, 6);
     meshes.push_back(obj);
 }
 
 void createTrapezoid(){
     GLfloat vertices[] = {
-        // pos               // color
-        -1.0f,  1.0f, 0.0f,   1, 0, 0, // 0
-        -1.0f, -1.0f, 0.0f,   0, 1, 0, // 1
-         1.0f, -1.0f, 0.0f,   0, 0, 1, // 2
-         1.0f,  1.0f, 0.0f,   1, 1, 0, // 3
-         2.0f, -1.0f, 0.0f,   0, 1, 1, // 4
-        -2.0f, -1.0f, 0.0f,   1, 0, 1  // 5
+        // pos               // color      // texture          // normal
+        -1.0f,  1.0f, 0.0f,   1, 0, 0,     0.25f, 1.0f,        0.0f, 0.0f, 0.0f, // 0
+        -1.0f, -1.0f, 0.0f,   0, 1, 0,     0.25f, 0.0f,        0.0f, 0.0f, 0.0f, // 1
+         1.0f, -1.0f, 0.0f,   0, 0, 1,     0.75f, 0.0f,        0.0f, 0.0f, 0.0f, // 2
+         1.0f,  1.0f, 0.0f,   1, 1, 0,     0.75f, 1.0f,        0.0f, 0.0f, 0.0f, // 3
+         2.0f, -1.0f, 0.0f,   0, 1, 1,     1.0f,  0.0f,        0.0f, 0.0f, 0.0f, // 4
+        -2.0f, -1.0f, 0.0f,   1, 0, 1,     0.0f,  0.0f,        0.0f, 0.0f, 0.0f  // 5
     };
 
     GLuint indices[] = {
@@ -173,15 +184,17 @@ void createTrapezoid(){
         2, 3, 4
     };
 
+    calcAverageNormals(indices, 12, vertices, 66, 11, 8);
+
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 36, indices, 12);
+    obj->CreateMesh(vertices, 66, indices, 12);
     meshes.push_back(obj);
 }
 
 void createCircle(float radius, int totalRadius){
     std::vector<GLfloat> vertices = {
-       // center point (pos + color)
-       0.0f, 0.0f, 0.0f,   1, 1, 1
+       // center point: pos + color + texture + normal
+       0.0f, 0.0f, 0.0f,   1, 1, 1,   0.5f, 0.5f,   0.0f, 0.0f, 1.0f
     };
 
     // Calculate vertex point for circle
@@ -201,20 +214,33 @@ void createCircle(float radius, int totalRadius){
         float g = (std::sin(angleRadians) + 1.0f) * 0.5f;
         float b = 1.0f - r;
 
+        // texture coordinates mapped to circle
+        float u = (std::cos(angleRadians) + 1.0f) * 0.5f;
+        float v = (std::sin(angleRadians) + 1.0f) * 0.5f;
+
+        // position
         vertices.push_back(x);
         vertices.push_back(y);
         vertices.push_back(z);
+        // color
         vertices.push_back(r);
         vertices.push_back(g);
         vertices.push_back(b);
+        // texture
+        vertices.push_back(u);
+        vertices.push_back(v);
+        // normal (flat circle facing +Z)
+        vertices.push_back(0.0f);
+        vertices.push_back(0.0f);
+        vertices.push_back(1.0f);
     }
 
-    for(int i = 0; i < vertices.size(); i+=6){
+    for(int i = 0; i < vertices.size(); i+=11){
         printf("Vertex: [%f %f %f] Color: [%f %f %f]\n", vertices[i], vertices[i+1], vertices[i+2], vertices[i+3], vertices[i+4], vertices[i+5]);
     }
 
     std::vector<GLuint> indices;
-    int verticesAmount = (int)(vertices.size()/6);
+    int verticesAmount = (int)(vertices.size()/11);
 
     // Build circle from vertices
     for (int i = 1; i < verticesAmount; i++){
@@ -242,20 +268,35 @@ void createIcosahedron(float radius){
         {ratio, 0, 1}, {ratio, 0, -1}, {-ratio, 0, 1}, {-ratio, 0, -1}
     };
 
-    // Normalize to radisu
-    for (int i =0; i < 12; i++){
+    // Normalize to radius
+    for (int i = 0; i < 12; i++){
         pos[i] = glm::normalize(pos[i]) * radius;
     }
 
-    // Save to vertices with color
+    // Save to vertices with color, texture, and normal
     std::vector<GLfloat> vertices;
     for (int i = 0; i < 12; i++) {
+        glm::vec3 n = glm::normalize(pos[i]);
+
+        // Spherical UV mapping
+        float u = 0.5f + atan2(n.z, n.x) / (2.0f * M_PI);
+        float v = 0.5f + asin(n.y) / M_PI;
+
+        // position
         vertices.push_back(pos[i].x);
         vertices.push_back(pos[i].y);
         vertices.push_back(pos[i].z);
-        vertices.push_back(pos[i].x);
-        vertices.push_back(pos[i].y);
-        vertices.push_back(pos[i].z);
+        // color (use normalized position for color)
+        vertices.push_back((n.x + 1.0f) * 0.5f);
+        vertices.push_back((n.y + 1.0f) * 0.5f);
+        vertices.push_back((n.z + 1.0f) * 0.5f);
+        // texture
+        vertices.push_back(u);
+        vertices.push_back(v);
+        // normal (normalized position for sphere)
+        vertices.push_back(n.x);
+        vertices.push_back(n.y);
+        vertices.push_back(n.z);
     }
 
     std::vector<GLuint> indices = {
@@ -354,15 +395,30 @@ void createIcosphere(float radius, int subDivision){
     std::vector<GLuint> meshIndices;
 
     for (const auto& v : vertices){
-        // Triangle position
+        glm::vec3 n = glm::normalize(v);
+
+        // Spherical UV mapping
+        float u = 0.5f + atan2(n.z, n.x) / (2.0f * M_PI);
+        float vCoord = 0.5f + asin(n.y) / M_PI;
+
+        // position
         meshVertices.push_back(v.x);
         meshVertices.push_back(v.y);
         meshVertices.push_back(v.z);
 
-        // Triangle color
-        meshVertices.push_back(glm::normalize(v).x);
-        meshVertices.push_back(glm::normalize(v).y);
-        meshVertices.push_back(glm::normalize(v).z);
+        // color (normalized position for color)
+        meshVertices.push_back((n.x + 1.0f) * 0.5f);
+        meshVertices.push_back((n.y + 1.0f) * 0.5f);
+        meshVertices.push_back((n.z + 1.0f) * 0.5f);
+
+        // texture
+        meshVertices.push_back(u);
+        meshVertices.push_back(vCoord);
+
+        // normal (normalized position for sphere)
+        meshVertices.push_back(n.x);
+        meshVertices.push_back(n.y);
+        meshVertices.push_back(n.z);
     }
 
     for (const Triangle& t : triangles){
@@ -390,12 +446,12 @@ int main() {
    int radiusNumbers = 36;
    float radius = 1.0f;
    // createTriangle();
-   createTriangle3D();
+   // createTriangle3D();
    // createRectangle();
    // createTrapezoid();
    // createCircle(radius, radiusNumbers);
    // createIcosahedron(1);
-   // createIcosphere(0.5, 5);
+   createIcosphere(0.5, 5);
    createShader();
 
    camera = new Camera(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0, 5.0f, 1.0f);
@@ -406,7 +462,45 @@ int main() {
    dirtTexture = new Texture("./assets/texture/dirt.png");
    dirtTexture->loadTexture();
 
-   light = new Light(lightColor, ambientIntensity, diffuseDirection, diffuseIntensity);
+   directionalLight = new DirectionalLight(lightColor, ambientIntensity, diffuseDirection, diffuseIntensity);
+
+   // PointLights - multiple fixed position light sources
+   pointLights[0] = PointLight(
+       glm::vec3(0.0f, 1.0f, 0.0f),  // color (green)
+       0.1f,                          // ambient intensity
+       1.0f,                          // diffuse intensity
+       glm::vec3(2.0f, 2.0f, -2.0f), // position
+       0.3f,                          // constant attenuation
+       0.02f,                         // linear attenuation
+       0.01f                          // exponent attenuation
+   );
+   pointLightCount++;
+
+   pointLights[1] = PointLight(
+       glm::vec3(1.0f, 0.0f, 0.0f),  // color (red)
+       0.1f,                          // ambient intensity
+       1.0f,                          // diffuse intensity
+       glm::vec3(-2.0f, 2.0f, -2.0f), // position (other side)
+       0.3f,                          // constant attenuation
+       0.02f,                         // linear attenuation
+       0.01f                          // exponent attenuation
+   );
+   pointLightCount++;
+
+   // SpotLight - flashlight attached to camera
+   spotLight = new SpotLight(
+       glm::vec3(1.0f, 1.0f, 1.0f),  // color (white)
+       0.0f,                          // ambient intensity
+       2.0f,                          // diffuse intensity (increased for visibility)
+       glm::vec3(0.0f, 0.0f, 0.0f),  // position (will be updated to camera position)
+       glm::vec3(0.0f, 0.0f, -1.0f), // direction (will be updated to camera direction)
+       0.3f,                          // constant attenuation (lower = brighter)
+       0.02f,                         // linear attenuation (lower = less falloff)
+       0.01f,                         // exponent attenuation (lower = less falloff)
+       30.0f                          // edge (cutoff angle in degrees - wider cone)
+   );
+
+   material = new Material(specularIntensity, shininess);
 
    GLuint uniformModel = 0;
    GLuint uniformProjection = 0;
@@ -415,6 +509,22 @@ int main() {
    GLuint uniformAmbientIntensity = 0;
    GLuint uniformDiffuseDirection = 0;
    GLuint uniformDiffuseIntensity = 0;
+   GLuint uniformShininess = 0;
+   GLuint uniformSpecularIntensity = 0;
+   GLuint uniformEyePosition = 0;
+
+   // PointLight uniforms handled via shader getters with index
+
+   // SpotLight uniforms
+   GLuint uniformSpotLightColor = 0;
+   GLuint uniformSpotLightAmbientIntensity = 0;
+   GLuint uniformSpotLightDiffuseIntensity = 0;
+   GLuint uniformSpotLightPosition = 0;
+   GLuint uniformSpotLightDirection = 0;
+   GLuint uniformSpotLightConstant = 0;
+   GLuint uniformSpotLightLinear = 0;
+   GLuint uniformSpotLightExponent = 0;
+   GLuint uniformSpotLightEdge = 0;
 
    glm::mat4 projection = glm::perspective(
        glm::radians(45.0f),
@@ -467,19 +577,60 @@ int main() {
        uniformAmbientIntensity = shaders[0]->getAmbientIntensityLocation();
        uniformDiffuseDirection = shaders[0]->getDiffuseDirectionLocation();
        uniformDiffuseIntensity = shaders[0]->getDiffuseIntensityLocation();
+       uniformShininess = shaders[0]->getShininessLocation();
+       uniformSpecularIntensity = shaders[0]->getSpecularIntensityLocation();
+       uniformEyePosition = shaders[0]->getEyePositionLocation();
+
+       // SpotLight uniform locations
+       uniformSpotLightColor = shaders[0]->getSpotLightColorLocation();
+       uniformSpotLightAmbientIntensity = shaders[0]->getSpotLightAmbientIntensityLocation();
+       uniformSpotLightDiffuseIntensity = shaders[0]->getSpotLightDiffuseIntensityLocation();
+       uniformSpotLightPosition = shaders[0]->getSpotLightPositionLocation();
+       uniformSpotLightDirection = shaders[0]->getSpotLightDirectionLocation();
+       uniformSpotLightConstant = shaders[0]->getSpotLightConstantLocation();
+       uniformSpotLightLinear = shaders[0]->getSpotLightLinearLocation();
+       uniformSpotLightExponent = shaders[0]->getSpotLightExponentLocation();
+       uniformSpotLightEdge = shaders[0]->getSpotLightEdgeLocation();
 
        // Mesh 1
        glm::mat4 model = glm::mat4(1.0f);
 
        model = glm::translate(model, glm::vec3(0.0f, 0.0f, -3.0f));
-       model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 1.0f));
-       // model = glm::scale(model, glm::vec3(curScale, curScale, 1.0f));
+       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 1.0f));
+       model = glm::scale(model, glm::vec3(3.0f, 3.0f, 3.0f));
 
        glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
        glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
        glUniformMatrix4fv(uniformView, 1, GL_FALSE, glm::value_ptr(camera->calculateViewMatrix()));
-       light->useLight(uniformAmbientColor, uniformAmbientIntensity, uniformDiffuseDirection, uniformDiffuseIntensity);
+       glUniform3f(uniformEyePosition, camera->getPosition().x, camera->getPosition().y, camera->getPosition().z);
+
+       // Use directional light
+       directionalLight->useLight(uniformAmbientColor, uniformAmbientIntensity, uniformDiffuseDirection, uniformDiffuseIntensity);
+
+       // Set point light count and use point lights
+       glUniform1i(shaders[0]->getPointLightCountLocation(), pointLightCount);
+       for (unsigned int i = 0; i < pointLightCount; i++) {
+           pointLights[i].useLight(
+               shaders[0]->getPointLightColorLocation(i),
+               shaders[0]->getPointLightAmbientIntensityLocation(i),
+               shaders[0]->getPointLightDiffuseIntensityLocation(i),
+               shaders[0]->getPointLightPositionLocation(i),
+               shaders[0]->getPointLightConstantLocation(i),
+               shaders[0]->getPointLightLinearLocation(i),
+               shaders[0]->getPointLightExponentLocation(i)
+           );
+       }
+
+       // Update and use spot light (flashlight attached to camera)
+       spotLight->setFlash(camera->getPosition(), camera->getDirection());
+       spotLight->useLight(uniformSpotLightColor, uniformSpotLightAmbientIntensity,
+                           uniformSpotLightDiffuseIntensity,
+                           uniformSpotLightPosition, uniformSpotLightDirection,
+                           uniformSpotLightConstant, uniformSpotLightLinear, uniformSpotLightExponent,
+                           uniformSpotLightEdge);
+
        brickTexture->useTexture();
+       material->useMaterial(uniformSpecularIntensity, uniformShininess);
        meshes[0]->RenderMesh();
 
        glUseProgram(0);

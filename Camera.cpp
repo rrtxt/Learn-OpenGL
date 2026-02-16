@@ -69,6 +69,14 @@ void Camera::mouseControl(GLfloat xChange, GLfloat yChange){
     update();
 }
 
+glm::vec3 Camera::getPosition(){
+    return position;
+}
+
+glm::vec3 Camera::getDirection(){
+    return glm::normalize(front);
+}
+
 glm::mat4 Camera::calculateViewMatrix(){
     return glm::lookAt(position, position + front, up);
 }

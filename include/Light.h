@@ -7,15 +7,12 @@
 class Light {
     public:
         Light();
-        Light(glm::vec3 color, GLfloat ambientIntensity, glm::vec3 direction, GLfloat diffuseIntensity);
-        void useLight(GLfloat ambientColorLocation, GLfloat ambientIntensityLocation, GLfloat directionLocation, GLfloat diffuseIntensityLocation);
+        Light(glm::vec3 color, GLfloat ambientIntensity, GLfloat diffuseIntensity);
 
         ~Light();
 
-    private:
+    protected:
         glm::vec3 color;
         GLfloat ambientIntensity;
-
-        glm::vec3 direction;
         GLfloat diffuseIntensity;
 };

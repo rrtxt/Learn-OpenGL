@@ -74,6 +74,86 @@ GLuint Shader::getDiffuseIntensityLocation(){
     return uniformDiffuseIntensity;
 }
 
+GLuint Shader::getShininessLocation(){
+    return uniformShininess;
+}
+
+GLuint Shader::getSpecularIntensityLocation(){
+    return uniformSpecularIntensity;
+}
+
+GLuint Shader::getEyePositionLocation(){
+    return uniformEyePosition;
+}
+
+GLuint Shader::getPointLightCountLocation(){
+    return uniformPointLightCount;
+}
+
+GLuint Shader::getPointLightColorLocation(int index){
+    return uniformPointLights[index].uniformColor;
+}
+
+GLuint Shader::getPointLightAmbientIntensityLocation(int index){
+    return uniformPointLights[index].uniformAmbientIntensity;
+}
+
+GLuint Shader::getPointLightDiffuseIntensityLocation(int index){
+    return uniformPointLights[index].uniformDiffuseIntensity;
+}
+
+GLuint Shader::getPointLightPositionLocation(int index){
+    return uniformPointLights[index].uniformPosition;
+}
+
+GLuint Shader::getPointLightConstantLocation(int index){
+    return uniformPointLights[index].uniformConstant;
+}
+
+GLuint Shader::getPointLightLinearLocation(int index){
+    return uniformPointLights[index].uniformLinear;
+}
+
+GLuint Shader::getPointLightExponentLocation(int index){
+    return uniformPointLights[index].uniformExponent;
+}
+
+GLuint Shader::getSpotLightColorLocation(){
+    return uniformSpotLightColor;
+}
+
+GLuint Shader::getSpotLightAmbientIntensityLocation(){
+    return uniformSpotLightAmbientIntensity;
+}
+
+GLuint Shader::getSpotLightDiffuseIntensityLocation(){
+    return uniformSpotLightDiffuseIntensity;
+}
+
+GLuint Shader::getSpotLightPositionLocation(){
+    return uniformSpotLightPosition;
+}
+
+GLuint Shader::getSpotLightDirectionLocation(){
+    return uniformSpotLightDirection;
+}
+
+GLuint Shader::getSpotLightConstantLocation(){
+    return uniformSpotLightConstant;
+}
+
+GLuint Shader::getSpotLightLinearLocation(){
+    return uniformSpotLightLinear;
+}
+
+GLuint Shader::getSpotLightExponentLocation(){
+    return uniformSpotLightExponent;
+}
+
+GLuint Shader::getSpotLightEdgeLocation(){
+    return uniformSpotLightEdge;
+}
+
 void Shader::addShader(GLuint program, const char* shaderCode, GLenum shaderType){
     GLuint shader = glCreateShader(shaderType);
 
@@ -136,6 +216,48 @@ void Shader::compileShader(const char* vertexCode, const char* fragmentCode){
     uniformAmbientIntensity = glGetUniformLocation(shaderID, "directionalLight.ambientIntensity");
     uniformDiffuseDirection = glGetUniformLocation(shaderID, "directionalLight.direction");
     uniformDiffuseIntensity = glGetUniformLocation(shaderID, "directionalLight.diffuseIntensity");
+    uniformShininess = glGetUniformLocation(shaderID, "material.shininess");
+    uniformSpecularIntensity = glGetUniformLocation(shaderID, "material.specularIntensity");
+    uniformEyePosition = glGetUniformLocation(shaderID, "eyePosition");
+
+    // PointLight uniforms
+    uniformPointLightCount = glGetUniformLocation(shaderID, "pointLightCount");
+    
+    for (int i = 0; i < MAX_POINT_LIGHTS; i++) {
+        char locBuff[100] = {'\0'};
+        
+        snprintf(locBuff, sizeof(locBuff), "pointLights[%d].color", i);
+        uniformPointLights[i].uniformColor = glGetUniformLocation(shaderID, locBuff);
+        
+        snprintf(locBuff, sizeof(locBuff), "pointLights[%d].ambientIntensity", i);
+        uniformPointLights[i].uniformAmbientIntensity = glGetUniformLocation(shaderID, locBuff);
+        
+        snprintf(locBuff, sizeof(locBuff), "pointLights[%d].diffuseIntensity", i);
+        uniformPointLights[i].uniformDiffuseIntensity = glGetUniformLocation(shaderID, locBuff);
+        
+        snprintf(locBuff, sizeof(locBuff), "pointLights[%d].position", i);
+        uniformPointLights[i].uniformPosition = glGetUniformLocation(shaderID, locBuff);
+        
+        snprintf(locBuff, sizeof(locBuff), "pointLights[%d].constant", i);
+        uniformPointLights[i].uniformConstant = glGetUniformLocation(shaderID, locBuff);
+        
+        snprintf(locBuff, sizeof(locBuff), "pointLights[%d].linear", i);
+        uniformPointLights[i].uniformLinear = glGetUniformLocation(shaderID, locBuff);
+        
+        snprintf(locBuff, sizeof(locBuff), "pointLights[%d].exponent", i);
+        uniformPointLights[i].uniformExponent = glGetUniformLocation(shaderID, locBuff);
+    }
+
+    // SpotLight uniforms
+    uniformSpotLightColor = glGetUniformLocation(shaderID, "spotLight.color");
+    uniformSpotLightAmbientIntensity = glGetUniformLocation(shaderID, "spotLight.ambientIntensity");
+    uniformSpotLightDiffuseIntensity = glGetUniformLocation(shaderID, "spotLight.diffuseIntensity");
+    uniformSpotLightPosition = glGetUniformLocation(shaderID, "spotLight.position");
+    uniformSpotLightDirection = glGetUniformLocation(shaderID, "spotLight.direction");
+    uniformSpotLightConstant = glGetUniformLocation(shaderID, "spotLight.constant");
+    uniformSpotLightLinear = glGetUniformLocation(shaderID, "spotLight.linear");
+    uniformSpotLightExponent = glGetUniformLocation(shaderID, "spotLight.exponent");
+    uniformSpotLightEdge = glGetUniformLocation(shaderID, "spotLight.edge");
 }
 
 void Shader::useShader(){

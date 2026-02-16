@@ -16,6 +16,8 @@ class Camera{
         );
         void keyControl(bool* keys, GLfloat deltatime);
         void mouseControl(GLfloat xChange, GLfloat yChange);
+        glm::vec3 getPosition();
+        glm::vec3 getDirection();
         glm::mat4 calculateViewMatrix();
         ~Camera();
 
