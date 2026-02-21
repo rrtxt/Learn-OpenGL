@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GL/glew.h"
+#include "glm/ext/vector_float3.hpp"
 #include "Light.h"
 
 class SpotLight : public Light {

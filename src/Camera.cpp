@@ -1,5 +1,5 @@
-#include "include/Camera.h"
-#include "include/Mesh.h"
+#include "Camera.h"
+#include "Mesh.h"
 #include <GLFW/glfw3.h>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float3.hpp>

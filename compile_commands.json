@@ -1,0 +1,7 @@
+[
+  {
+    "directory": "C:/Users/rizfi/main/Learn/Computer Graphics/projects/OpenGLCourseApp",
+    "command": "g++ -std=c++20 -Iinclude -Iexternal_libs/assimp/include src/main.cpp",
+    "file": "src/main.cpp"
+  }
+]

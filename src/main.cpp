@@ -1,15 +1,17 @@
-#include "include/DirectionalLight.h"
-#include "include/PointLight.h"
-#include "include/SpotLight.h"
-#include "include/Material.h"
 #define STB_IMAGE_IMPLEMENTATION
+#define _USE_MATH_DEFINES
 
-#include "include/Camera.h"
-#include "include/Mesh.h"
-#include "include/Shader.h"
-#include "include/Windows.h"
-#include "include/Texture.h"
-#include "include/stb_image.h"
+#include "DirectionalLight.h"
+#include "PointLight.h"
+#include "SpotLight.h"
+#include "Material.h"
+
+#include "Camera.h"
+#include "Mesh.h"
+#include "Shader.h"
+#include "Windows.h"
+#include "Texture.h"
+#include "stb_image.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -18,7 +20,7 @@
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float3.hpp>
-#include <cmath>
+#include <math.h>
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <stdio.h>
@@ -31,6 +33,9 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include <assimp/types.h>
+#include <assimp/Importer.hpp>
 
 // Window Dimensions
 const GLfloat WIDTH = 800, HEIGHT = 600;
@@ -110,25 +115,26 @@ void calcAverageNormals(unsigned int * indices, unsigned int indiceCount, GLfloa
 
 void createTriangle(){
     GLfloat vertices[] = {
-        -1.0f, -1.0f, 0.0f, 1, 0, 0,
-        0.0f, 1.0f, 0.0f,   0, 1, 0,
-        1.0f, -1.0f, 0.0f,  0, 0, 1
+        // pos                  tex         normal
+        -1.0f, -1.0f, 0.0f,     0.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+        0.0f, 1.0f, 0.0f,       0.5f, 1.0f, 0.0f, 0.0f, 1.0f,
+        1.0f, -1.0f, 0.0f,      1.0f, 0.0f, 0.0f, 0.0f, 1.0f
     };
 
     GLuint indices[] = { 0, 1, 2 };
 
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 18, indices, 3);
+    obj->CreateMesh(vertices, 24, indices, 3);
     meshes.push_back(obj);
 }
 
 void createTriangle3D(){
     GLfloat vertices[] = {
-        // position             // color    // texture      // Normal (xyz)
-        -1.0f, -1.0f, 0.0f,     1, 0, 0,    0.0f, 0.0f,     0.0f, 0.0f, 0.0f,
-        0.0f, 1.0f, 0.0f,       0, 1, 0,    0.5f, 1.0f,     0.0f, 0.0f, 0.0f,
-        1.0f, -1.0f, 0.0f,      0, 0, 1,    1.0f, 0.0f,     0.0f, 0.0f, 0.0f,
-        0.0f, -1.0f, -1.0f,     1, 1, 0,    0.5f, 0.0f,     0.0f, 0.0f, 0.0f
+        // position             // texture      // Normal (xyz)
+        -1.0f, -1.0f, 0.0f,     0.0f, 0.0f,     0.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f,       0.5f, 1.0f,     0.0f, 0.0f, 0.0f,
+        1.0f, -1.0f, 0.0f,      1.0f, 0.0f,     0.0f, 0.0f, 0.0f,
+        0.0f, -1.0f, -1.0f,     0.5f, 0.0f,     0.0f, 0.0f, 0.0f
     };
 
     GLuint indices[] = {
@@ -138,20 +144,20 @@ void createTriangle3D(){
         0, 2, 3
     };
 
-    calcAverageNormals(indices, 12, vertices, 44, 11, 8);
+    calcAverageNormals(indices, 12, vertices, 32, 8, 5);
 
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 44, indices, 12);
+    obj->CreateMesh(vertices, 32, indices, 12);
     meshes.push_back(obj);
 }
 
 void createRectangle(){
     GLfloat vertices[] = {
-        // pos               // color   // texture      // Normal
-        -1.0f,  1.0f, 0.0f,   1, 0, 0,  0.0f, 1.0f,     0.0f, 0.0f, 0.0f,// v0
-        -1.0f, -1.0f, 0.0f,   0, 1, 0,  0.0f, 0.0f,     0.0f, 0.0f, 0.0f,// v1
-         1.0f, -1.0f, 0.0f,   0, 0, 1,  1.0f, 0.0f,     0.0f, 0.0f, 0.0f,// v2
-         1.0f,  1.0f, 0.0f,   1, 1, 0,  1.0f, 1.0f,     0.0f, 0.0f, 0.0f // v3
+        // pos               // texture      // Normal
+        -1.0f,  1.0f, 0.0f,  0.0f, 1.0f,     0.0f, 0.0f, 0.0f,// v0
+        -1.0f, -1.0f, 0.0f,  0.0f, 0.0f,     0.0f, 0.0f, 0.0f,// v1
+         1.0f, -1.0f, 0.0f,  1.0f, 0.0f,     0.0f, 0.0f, 0.0f,// v2
+         1.0f,  1.0f, 0.0f,  1.0f, 1.0f,     0.0f, 0.0f, 0.0f // v3
     };
 
     GLuint indices[] = {
@@ -159,22 +165,22 @@ void createRectangle(){
         0, 2, 3
     };
 
-    calcAverageNormals(indices, 6, vertices, 44, 11, 8);
+    calcAverageNormals(indices, 6, vertices, 32, 8, 5);
 
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 44, indices, 6);
+    obj->CreateMesh(vertices, 32, indices, 6);
     meshes.push_back(obj);
 }
 
 void createTrapezoid(){
     GLfloat vertices[] = {
-        // pos               // color      // texture          // normal
-        -1.0f,  1.0f, 0.0f,   1, 0, 0,     0.25f, 1.0f,        0.0f, 0.0f, 0.0f, // 0
-        -1.0f, -1.0f, 0.0f,   0, 1, 0,     0.25f, 0.0f,        0.0f, 0.0f, 0.0f, // 1
-         1.0f, -1.0f, 0.0f,   0, 0, 1,     0.75f, 0.0f,        0.0f, 0.0f, 0.0f, // 2
-         1.0f,  1.0f, 0.0f,   1, 1, 0,     0.75f, 1.0f,        0.0f, 0.0f, 0.0f, // 3
-         2.0f, -1.0f, 0.0f,   0, 1, 1,     1.0f,  0.0f,        0.0f, 0.0f, 0.0f, // 4
-        -2.0f, -1.0f, 0.0f,   1, 0, 1,     0.0f,  0.0f,        0.0f, 0.0f, 0.0f  // 5
+        // pos               // texture          // normal
+        -1.0f,  1.0f, 0.0f,  0.25f, 1.0f,        0.0f, 0.0f, 0.0f, // 0
+        -1.0f, -1.0f, 0.0f,  0.25f, 0.0f,        0.0f, 0.0f, 0.0f, // 1
+         1.0f, -1.0f, 0.0f,  0.75f, 0.0f,        0.0f, 0.0f, 0.0f, // 2
+         1.0f,  1.0f, 0.0f,  0.75f, 1.0f,        0.0f, 0.0f, 0.0f, // 3
+         2.0f, -1.0f, 0.0f,  1.0f,  0.0f,        0.0f, 0.0f, 0.0f, // 4
+        -2.0f, -1.0f, 0.0f,  0.0f,  0.0f,        0.0f, 0.0f, 0.0f  // 5
     };
 
     GLuint indices[] = {
@@ -184,17 +190,17 @@ void createTrapezoid(){
         2, 3, 4
     };
 
-    calcAverageNormals(indices, 12, vertices, 66, 11, 8);
+    calcAverageNormals(indices, 12, vertices, 48, 8, 5);
 
     Mesh *obj = new Mesh();
-    obj->CreateMesh(vertices, 66, indices, 12);
+    obj->CreateMesh(vertices, 48, indices, 12);
     meshes.push_back(obj);
 }
 
 void createCircle(float radius, int totalRadius){
     std::vector<GLfloat> vertices = {
-       // center point: pos + color + texture + normal
-       0.0f, 0.0f, 0.0f,   1, 1, 1,   0.5f, 0.5f,   0.0f, 0.0f, 1.0f
+       // center point: pos + texture + normal
+       0.0f, 0.0f, 0.0f,   0.5f, 0.5f,   0.0f, 0.0f, 1.0f
     };
 
     // Calculate vertex point for circle
@@ -209,11 +215,6 @@ void createCircle(float radius, int totalRadius){
         float x = radius * std::cos(angleRadians);
         float z = 0.0f;
 
-        // simple per-vertex color variation
-        float r = (std::cos(angleRadians) + 1.0f) * 0.5f;
-        float g = (std::sin(angleRadians) + 1.0f) * 0.5f;
-        float b = 1.0f - r;
-
         // texture coordinates mapped to circle
         float u = (std::cos(angleRadians) + 1.0f) * 0.5f;
         float v = (std::sin(angleRadians) + 1.0f) * 0.5f;
@@ -222,10 +223,6 @@ void createCircle(float radius, int totalRadius){
         vertices.push_back(x);
         vertices.push_back(y);
         vertices.push_back(z);
-        // color
-        vertices.push_back(r);
-        vertices.push_back(g);
-        vertices.push_back(b);
         // texture
         vertices.push_back(u);
         vertices.push_back(v);
@@ -235,12 +232,12 @@ void createCircle(float radius, int totalRadius){
         vertices.push_back(1.0f);
     }
 
-    for(int i = 0; i < vertices.size(); i+=11){
-        printf("Vertex: [%f %f %f] Color: [%f %f %f]\n", vertices[i], vertices[i+1], vertices[i+2], vertices[i+3], vertices[i+4], vertices[i+5]);
+    for(int i = 0; i < vertices.size(); i+=8){
+        printf("Vertex: [%f %f %f] Tex: [%f %f]\n", vertices[i], vertices[i+1], vertices[i+2], vertices[i+3], vertices[i+4]);
     }
 
     std::vector<GLuint> indices;
-    int verticesAmount = (int)(vertices.size()/11);
+    int verticesAmount = (int)(vertices.size()/8);
 
     // Build circle from vertices
     for (int i = 1; i < verticesAmount; i++){
@@ -273,7 +270,7 @@ void createIcosahedron(float radius){
         pos[i] = glm::normalize(pos[i]) * radius;
     }
 
-    // Save to vertices with color, texture, and normal
+    // Save to vertices with texture and normal
     std::vector<GLfloat> vertices;
     for (int i = 0; i < 12; i++) {
         glm::vec3 n = glm::normalize(pos[i]);
@@ -286,10 +283,6 @@ void createIcosahedron(float radius){
         vertices.push_back(pos[i].x);
         vertices.push_back(pos[i].y);
         vertices.push_back(pos[i].z);
-        // color (use normalized position for color)
-        vertices.push_back((n.x + 1.0f) * 0.5f);
-        vertices.push_back((n.y + 1.0f) * 0.5f);
-        vertices.push_back((n.z + 1.0f) * 0.5f);
         // texture
         vertices.push_back(u);
         vertices.push_back(v);
@@ -406,11 +399,6 @@ void createIcosphere(float radius, int subDivision){
         meshVertices.push_back(v.y);
         meshVertices.push_back(v.z);
 
-        // color (normalized position for color)
-        meshVertices.push_back((n.x + 1.0f) * 0.5f);
-        meshVertices.push_back((n.y + 1.0f) * 0.5f);
-        meshVertices.push_back((n.z + 1.0f) * 0.5f);
-
         // texture
         meshVertices.push_back(u);
         meshVertices.push_back(vCoord);
@@ -457,10 +445,10 @@ int main() {
    camera = new Camera(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0, 5.0f, 1.0f);
 
    brickTexture = new Texture("./assets/texture/brick.png");
-   brickTexture->loadTexture();
+   brickTexture->loadTextureA();
 
    dirtTexture = new Texture("./assets/texture/dirt.png");
-   dirtTexture->loadTexture();
+   dirtTexture->loadTextureA();
 
    directionalLight = new DirectionalLight(lightColor, ambientIntensity, diffuseDirection, diffuseIntensity);
 

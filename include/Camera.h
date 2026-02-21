@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Mesh.h"
+#include "GL/glew.h"
 #include "glm/glm.hpp"
 #include "glm/gtc/matrix_transform.hpp"
 #include <glm/ext/vector_float3.hpp>

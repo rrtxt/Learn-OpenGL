@@ -1,5 +1,4 @@
-#include "include/Windows.h"
-#include "include/Mesh.h"
+#include "Windows.h"
 #include <GLFW/glfw3.h>
 #include <cstdio>
 #include <sec_api/stdio_s.h>

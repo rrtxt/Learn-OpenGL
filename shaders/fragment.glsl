@@ -1,6 +1,5 @@
 #version 330
 
-in vec4 vColor;
 in vec2 texCoord;
 in vec3 normal;
 in vec3 fragPos;
@@ -53,7 +52,7 @@ uniform vec3 eyePosition;
 vec4 calcLightByDirection(vec3 lightColor, float ambientIntensity, float diffuseIntensity, vec3 direction) {
     vec4 ambientColor = vec4(lightColor, 1.0f) * ambientIntensity;
 
-    float diffuseFactor = max(dot(normalize(normal), normalize(direction)), 0.0f);
+    float diffuseFactor = max(dot(normalize(normal), -normalize(direction)), 0.0f);
     vec4 diffuseColor = vec4(lightColor, 1.0f) * diffuseIntensity * diffuseFactor;
 
     vec4 specularColor = vec4(0.0, 0.0, 0.0, 0.0);

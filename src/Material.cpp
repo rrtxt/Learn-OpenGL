@@ -1,4 +1,4 @@
-#include "include/Material.h"
+#include "Material.h"
 Material::Material(){
     specularIntensity = 1.0f;
     shininess = 4;

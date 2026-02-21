@@ -1,4 +1,4 @@
-#include "include/Light.h"
+#include "Light.h"
 
 Light::Light(){
     color = glm::vec3(1.0f, 1.0f, 1.0f);

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Mesh.h"
 #include "stdio.h"
+#include "GL/glew.h"
 #include "iostream"
 
 const int MAX_POINT_LIGHTS = 3;
