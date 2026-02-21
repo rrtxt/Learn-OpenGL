@@ -1,2 +1,7 @@
 .zed
 output
+.cache
+.cursor
+external_libs
+lib
+build
