@@ -5,6 +5,7 @@
 #include "PointLight.h"
 #include "SpotLight.h"
 #include "Material.h"
+#include "Model.h"
 
 #include "Camera.h"
 #include "Mesh.h"
@@ -49,13 +50,14 @@ DirectionalLight *directionalLight;
 PointLight pointLights[MAX_POINT_LIGHTS];
 unsigned int pointLightCount = 0;
 SpotLight *spotLight;
-Material *material;
+Material *shinyMaterial;
+Material *duffMaterial;
 glm::vec3 lightColor = glm::vec3(1.0f, 1.0f, 1.0f);
 GLfloat ambientIntensity = 0.1f;
 glm::vec3 diffuseDirection = glm::vec3(2.0f, 1.0f, -2.0f);
 GLfloat diffuseIntensity = 1.0f;
-GLfloat shininess = 32;
-GLfloat specularIntensity = 1.0f;
+
+Model* sword;
 
 GLfloat deltatime = 0;
 GLfloat lastTime = 0;
@@ -433,21 +435,16 @@ int main() {
 
    int radiusNumbers = 36;
    float radius = 1.0f;
-   // createTriangle();
-   // createTriangle3D();
-   // createRectangle();
-   // createTrapezoid();
-   // createCircle(radius, radiusNumbers);
-   // createIcosahedron(1);
    createIcosphere(0.5, 5);
+   createRectangle();
    createShader();
 
-   camera = new Camera(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0, 5.0f, 1.0f);
+   camera = new Camera(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0, 10.0f, 1.0f);
 
-   brickTexture = new Texture("./assets/texture/brick.png");
+   brickTexture = new Texture("./assets/textures/brick.png");
    brickTexture->loadTextureA();
 
-   dirtTexture = new Texture("./assets/texture/dirt.png");
+   dirtTexture = new Texture("./assets/textures/dirt.png");
    dirtTexture->loadTextureA();
 
    directionalLight = new DirectionalLight(lightColor, ambientIntensity, diffuseDirection, diffuseIntensity);
@@ -479,16 +476,20 @@ int main() {
    spotLight = new SpotLight(
        glm::vec3(1.0f, 1.0f, 1.0f),  // color (white)
        0.0f,                          // ambient intensity
-       2.0f,                          // diffuse intensity (increased for visibility)
+       4.0f,                          // diffuse intensity (increased for visibility)
        glm::vec3(0.0f, 0.0f, 0.0f),  // position (will be updated to camera position)
        glm::vec3(0.0f, 0.0f, -1.0f), // direction (will be updated to camera direction)
-       0.3f,                          // constant attenuation (lower = brighter)
+       0.1f,                          // constant attenuation (lower = brighter)
        0.02f,                         // linear attenuation (lower = less falloff)
        0.01f,                         // exponent attenuation (lower = less falloff)
        30.0f                          // edge (cutoff angle in degrees - wider cone)
    );
 
-   material = new Material(specularIntensity, shininess);
+   shinyMaterial = new Material(4.0f, 32);
+   duffMaterial = new Material(0.1f, 4);
+
+   sword = new Model();
+   sword->loadModel("./assets/models/girl OBJ.obj");
 
    GLuint uniformModel = 0;
    GLuint uniformProjection = 0;
@@ -580,18 +581,6 @@ int main() {
        uniformSpotLightExponent = shaders[0]->getSpotLightExponentLocation();
        uniformSpotLightEdge = shaders[0]->getSpotLightEdgeLocation();
 
-       // Mesh 1
-       glm::mat4 model = glm::mat4(1.0f);
-
-       model = glm::translate(model, glm::vec3(0.0f, 0.0f, -3.0f));
-       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 1.0f));
-       model = glm::scale(model, glm::vec3(3.0f, 3.0f, 3.0f));
-
-       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
-       glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
-       glUniformMatrix4fv(uniformView, 1, GL_FALSE, glm::value_ptr(camera->calculateViewMatrix()));
-       glUniform3f(uniformEyePosition, camera->getPosition().x, camera->getPosition().y, camera->getPosition().z);
-
        // Use directional light
        directionalLight->useLight(uniformAmbientColor, uniformAmbientIntensity, uniformDiffuseDirection, uniformDiffuseIntensity);
 
@@ -612,14 +601,39 @@ int main() {
        // Update and use spot light (flashlight attached to camera)
        spotLight->setFlash(camera->getPosition(), camera->getDirection());
        spotLight->useLight(uniformSpotLightColor, uniformSpotLightAmbientIntensity,
-                           uniformSpotLightDiffuseIntensity,
-                           uniformSpotLightPosition, uniformSpotLightDirection,
-                           uniformSpotLightConstant, uniformSpotLightLinear, uniformSpotLightExponent,
-                           uniformSpotLightEdge);
+                     uniformSpotLightDiffuseIntensity,
+                     uniformSpotLightPosition, uniformSpotLightDirection,
+                     uniformSpotLightConstant, uniformSpotLightLinear, uniformSpotLightExponent,
+                     uniformSpotLightEdge);
 
+       glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
+       glUniformMatrix4fv(uniformView, 1, GL_FALSE, glm::value_ptr(camera->calculateViewMatrix()));
+       glUniform3f(uniformEyePosition, camera->getPosition().x, camera->getPosition().y, camera->getPosition().z);
+       glm::mat4 model = glm::mat4(1.0f);
+
+       // Mesh 1
+       model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));
+       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 1.0f));
+       model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));
+       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
        brickTexture->useTexture();
-       material->useMaterial(uniformSpecularIntensity, uniformShininess);
+       shinyMaterial->useMaterial(uniformSpecularIntensity, uniformShininess);
        meshes[0]->RenderMesh();
+
+       model = glm::translate(model, glm::vec3(0.0f, -3.0f, 0.0f));
+       model = glm::rotate(model, 90 * toRadians, glm::vec3(1.0f, 0.0f, 0.0f));
+       model = glm::scale(model, glm::vec3(30.0f, 30.0f, 1.0f));
+       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+       dirtTexture->useTexture();
+       duffMaterial->useMaterial(uniformSpecularIntensity, uniformShininess);
+       meshes[1]->RenderMesh();
+
+       // Girl model
+       model = glm::translate(model, glm::vec3(0.0f, 2.0f, 0.0f));
+       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 1.0f));
+       model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));
+       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+       sword->render();
 
        glUseProgram(0);
 

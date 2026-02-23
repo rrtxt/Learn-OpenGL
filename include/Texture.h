@@ -5,7 +5,7 @@
 
 class Texture{
     public:
-    Texture(std::string fileLocation);
+    Texture(const std::string fileLocation);
     bool loadTexture();
     bool loadTextureA();
     void useTexture();

@@ -6,6 +6,7 @@
 #include "assimp/postprocess.h"
 #include "assimp/scene.h"
 #include "assimp/types.h"
+#include <cstdio>
 
 Model::Model(){
 
@@ -23,8 +24,9 @@ void Model::render(){
 }
 
 void Model::loadModel(const std::string filePath){
+    printf("Load model : %s\n", filePath.c_str());
     Assimp::Importer importer;
-    const aiScene *scene = importer.ReadFile(filePath, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenSmoothNormals);
+    const aiScene *scene = importer.ReadFile(filePath.c_str(), aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenSmoothNormals);
 
     if (!scene){
         printf("Model %s failed to load: %s\n", filePath.c_str(), importer.GetErrorString());
@@ -32,15 +34,19 @@ void Model::loadModel(const std::string filePath){
     }
 
     loadNode(scene->mRootNode, scene);
+    printf("Finished load node : %s\n", filePath.c_str());
 
     loadMaterial(scene);
+    printf("Finished load model : %s\n", filePath.c_str());
 }
 
 void Model::loadNode(aiNode *node, const aiScene *scene){
+    printf("Load mesh...\n");
     for (size_t i = 0; i < node->mNumMeshes; i++){
         loadMesh(scene->mMeshes[node->mMeshes[i]], scene);
     }
 
+    printf("Load node...\n");
     for (size_t i = 0; i < node->mNumChildren; i++){
         loadNode(node->mChildren[i], scene);
     }
@@ -50,7 +56,7 @@ void Model::loadMesh(aiMesh *mesh, const aiScene *scene){
    std::vector<GLfloat> vertices;
    std::vector<unsigned int> indices;
 
-   for (size_t i = 0; mesh->mNumVertices; i++){
+   for (size_t i = 0; i < mesh->mNumVertices; i++){
        vertices.insert(vertices.end(), {mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z});
        if (mesh->mTextureCoords[0]){
            vertices.insert(vertices.end(), {mesh->mTextureCoords[0][i].x, mesh->mTextureCoords[0][i].y});
@@ -63,7 +69,7 @@ void Model::loadMesh(aiMesh *mesh, const aiScene *scene){
    for (size_t i = 0; i < mesh->mNumFaces; i++){
        aiFace face = mesh->mFaces[i];
        for (size_t j = 0; j < face.mNumIndices; j++){
-           indices.push_back(face.mIndices[i]);
+           indices.push_back(face.mIndices[j]);
        }
    }
 
@@ -76,7 +82,7 @@ void Model::loadMesh(aiMesh *mesh, const aiScene *scene){
 void Model::loadMaterial(const aiScene *scene){
     textureList.resize(scene->mNumMaterials);
 
-    for (size_t i = 0; scene->mNumMaterials; i++){
+    for (size_t i = 0; i < scene->mNumMaterials; i++){
         aiMaterial* material = scene->mMaterials[i];
 
         textureList[i] = nullptr;
@@ -87,11 +93,13 @@ void Model::loadMaterial(const aiScene *scene){
                 int idx = std::string(path.data).rfind("\\");
                 std::string filename = std::string(path.data).substr(idx+1);
 
-                std::string texturePath = std::string("textures/") + filename;
+                std::string texturePath = std::string("./assets/textures/") + filename;
 
                 textureList[i] = new Texture(texturePath.c_str());
 
-                if (!textureList[i]->loadTexture()){
+                printf("Loading texture: %s\n", texturePath.c_str());
+
+                if (!textureList[i]->loadTextureA()){
                     printf("Failed to load texture : %s\n", texturePath.c_str());
                     delete textureList[i];
                     textureList[i] = nullptr;
@@ -100,7 +108,7 @@ void Model::loadMaterial(const aiScene *scene){
         }
 
         if (!textureList[i]){
-            textureList[i] = new Texture("texture/plain.png");
+            textureList[i] = new Texture("./assets/textures/plain.png");
             textureList[i]->loadTexture();
         }
     }
@@ -120,4 +128,8 @@ void Model::clear(){
             textureList[i] = nullptr;
         }
     }
+}
+
+Model::~Model(){
+    clear();
 }
