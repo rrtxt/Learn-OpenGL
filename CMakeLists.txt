@@ -18,6 +18,7 @@ set(SOURCES
     src/SpotLight.cpp
     src/Texture.cpp
     src/Windows.cpp
+    src/ShadowMap.cpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})
@@ -54,7 +55,7 @@ endif()
 
 # Copy shaders to output directory
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
     "${CMAKE_SOURCE_DIR}/shaders"
     "$<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders"
 )

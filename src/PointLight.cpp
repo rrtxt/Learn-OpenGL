@@ -10,7 +10,7 @@ PointLight::PointLight() : Light() {
 PointLight::PointLight(glm::vec3 color, GLfloat ambientIntensity, GLfloat diffuseIntensity,
                        glm::vec3 position,
                        GLfloat constant, GLfloat linear, GLfloat exponent)
-    : Light(color, ambientIntensity, diffuseIntensity) {
+    : Light(color, ambientIntensity, diffuseIntensity, 1024, 1024) {
     this->position = position;
     this->constant = constant;
     this->linear = linear;

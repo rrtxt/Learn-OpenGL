@@ -8,8 +8,8 @@ class Windows {
     Windows();
     Windows(GLint width, GLint height);
     void Initialize();
-    GLfloat getBufferWidth(){ return bufferWidth; };
-    GLfloat getBufferHeight(){ return bufferHeight; };
+    GLint getBufferWidth(){ return bufferWidth; };
+    GLint getBufferHeight(){ return bufferHeight; };
 
     bool* getKeys() { return keys; };
     GLfloat getXChange();
@@ -33,4 +33,5 @@ class Windows {
     void createCallbacks();
     static void handleKeys(GLFWwindow* window, int keys, int code, int action, int mode);
     static void handleMouse(GLFWwindow* window, double xPos, double yPos);
+    static void handleResize(GLFWwindow* window, int width, int height);
 };

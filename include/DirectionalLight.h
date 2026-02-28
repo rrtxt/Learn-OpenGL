@@ -8,10 +8,13 @@ class DirectionalLight : public Light {
     public:
         DirectionalLight();
         DirectionalLight(glm::vec3 color, GLfloat ambientIntensity,
-                         glm::vec3 direction, GLfloat diffuseIntensity);
+                         glm::vec3 direction, GLfloat diffuseIntensity,
+                         float shadowWidth, float shadowHeight);
 
         void useLight(GLuint ambientColorLocation, GLuint ambientIntensityLocation,
                       GLuint directionLocation, GLuint diffuseIntensityLocation);
+
+        glm::mat4 calculateLightTransform();
 
         ~DirectionalLight();
 

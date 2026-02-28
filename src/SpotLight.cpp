@@ -17,7 +17,7 @@ SpotLight::SpotLight(glm::vec3 color, GLfloat ambientIntensity, GLfloat diffuseI
                      glm::vec3 position, glm::vec3 direction,
                      GLfloat constant, GLfloat linear, GLfloat exponent,
                      GLfloat edge)
-    : Light(color, ambientIntensity, diffuseIntensity) {
+    : Light(color, ambientIntensity, diffuseIntensity, 1024, 1024) {
     this->position = position;
     this->direction = glm::normalize(direction);
     this->constant = constant;

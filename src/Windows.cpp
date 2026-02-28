@@ -1,11 +1,10 @@
 #include "Windows.h"
 #include <GLFW/glfw3.h>
 #include <cstdio>
-#include <sec_api/stdio_s.h>
 
 Windows::Windows(){
-    bufferWidth = 600;
-    bufferHeight = 800;
+    bufferWidth = 800;
+    bufferHeight = 600;
 
     xChange = 0.0f;
     yChange = 0.0f;
@@ -28,21 +27,15 @@ Windows::Windows(GLint width, GLint height){
 }
 
 void Windows::Initialize(){
-    // Initi GLFW
     if(!glfwInit()){
        std::printf("GLFW Initialization failed....");
        glfwTerminate();
        return;
     }
 
-    // Setup GFLW Window properties
-    // OpenGL Version
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-
-    // CORE PROFILE = no backwards compatibility
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    // Allow forward compatibility
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
     mainWindow = glfwCreateWindow(bufferWidth, bufferHeight, "Test Window", NULL, NULL);
@@ -52,17 +45,12 @@ void Windows::Initialize(){
         return;
     }
 
-    // Get Buffer size information
     glfwGetFramebufferSize(mainWindow, &bufferWidth, &bufferHeight);
-
-    // Get context for GLFW to use
     glfwMakeContextCurrent(mainWindow);
 
-    // Initialize mouse and k4eys handler callbacks
     createCallbacks();
     glfwSetInputMode(mainWindow, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
-    // Allow modern extension features
     glewExperimental = GL_TRUE;
 
     if(glewInit() != GLEW_OK){
@@ -74,15 +62,14 @@ void Windows::Initialize(){
 
     glfwSetWindowUserPointer(mainWindow, this);
 
-    // Setup viewport size
     glViewport(0, 0, bufferWidth, bufferHeight);
-
     glEnable(GL_DEPTH_TEST);
 }
 
 void Windows::createCallbacks(){
    glfwSetKeyCallback(mainWindow, handleKeys);
    glfwSetCursorPosCallback(mainWindow, handleMouse);
+   glfwSetFramebufferSizeCallback(mainWindow, handleResize);
 }
 
 GLfloat Windows::getXChange(){
@@ -127,4 +114,11 @@ void Windows::handleMouse(GLFWwindow* window, double xPos, double yPos){
 
     theWindows->lastX = xPos;
     theWindows->lastY = yPos;
+}
+
+void Windows::handleResize(GLFWwindow* window, int width, int height){
+    Windows* theWindows = static_cast<Windows*>(glfwGetWindowUserPointer(window));
+    theWindows->bufferWidth = width;
+    theWindows->bufferHeight = height;
+    glViewport(0, 0, width, height);
 }

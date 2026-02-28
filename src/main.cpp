@@ -53,9 +53,9 @@ SpotLight *spotLight;
 Material *shinyMaterial;
 Material *duffMaterial;
 glm::vec3 lightColor = glm::vec3(1.0f, 1.0f, 1.0f);
-GLfloat ambientIntensity = 0.1f;
-glm::vec3 diffuseDirection = glm::vec3(2.0f, 1.0f, -2.0f);
-GLfloat diffuseIntensity = 1.0f;
+GLfloat ambientIntensity = 0.2f;
+glm::vec3 diffuseDirection = glm::vec3(2.0f, -4.0f, -2.0f);
+GLfloat diffuseIntensity = 0.8f;
 
 Model* sword;
 
@@ -64,6 +64,28 @@ GLfloat lastTime = 0;
 
 std::vector<Mesh*> meshes;
 std::vector<Shader*> shaders;
+Shader directionalShadowShader;
+GLuint uniformModel = 0;
+GLuint uniformProjection = 0;
+GLuint uniformView = 0;
+GLuint uniformAmbientColor = 0;
+GLuint uniformAmbientIntensity = 0;
+GLuint uniformDiffuseDirection = 0;
+GLuint uniformDiffuseIntensity = 0;
+GLuint uniformShininess = 0;
+GLuint uniformSpecularIntensity = 0;
+GLuint uniformEyePosition = 0;
+
+// SpotLight uniforms
+GLuint uniformSpotLightColor = 0;
+GLuint uniformSpotLightAmbientIntensity = 0;
+GLuint uniformSpotLightDiffuseIntensity = 0;
+GLuint uniformSpotLightPosition = 0;
+GLuint uniformSpotLightDirection = 0;
+GLuint uniformSpotLightConstant = 0;
+GLuint uniformSpotLightLinear = 0;
+GLuint uniformSpotLightExponent = 0;
+GLuint uniformSpotLightEdge = 0;
 
 bool direction = true;
 float triOffset = 0.0f;
@@ -427,6 +449,122 @@ void createShader(){
     Shader *shader = new Shader();
     shader->createFromFile(vShader, fShader);
     shaders.push_back(shader);
+
+    directionalShadowShader = Shader();
+    directionalShadowShader.createFromFile("./shaders/directional_shadow_map_vertex.glsl", "./shaders/directional_shadow_map_fragment.glsl");
+}
+
+void renderScene(){
+    glm::mat4 model = glm::mat4(1.0f);
+
+    // Icosphere - elevated above floor to cast shadow
+    model = glm::translate(model, glm::vec3(-2.0f, 0.0f, 0.0f));
+    model = glm::scale(model, glm::vec3(1.5f, 1.5f, 1.5f));
+    glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+    brickTexture->useTexture();
+    shinyMaterial->useMaterial(uniformSpecularIntensity, uniformShininess);
+    meshes[0]->RenderMesh();
+
+    // Floor plane
+    model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(0.0f, -3.0f, 0.0f));
+    model = glm::rotate(model, -90 * toRadians, glm::vec3(1.0f, 0.0f, 0.0f));
+    model = glm::scale(model, glm::vec3(30.0f, 30.0f, 1.0f));
+    glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+    dirtTexture->useTexture();
+    duffMaterial->useMaterial(uniformSpecularIntensity, uniformShininess);
+    meshes[1]->RenderMesh();
+
+    // Girl model - positioned to cast shadow on floor
+    model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(2.0f, -3.0f, 0.0f));
+    model = glm::scale(model, glm::vec3(1.5f, 1.5f, 1.5f));
+    glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
+    sword->render();
+}
+
+void directionalShadowMapPass(DirectionalLight* light){
+    directionalShadowShader.useShader();
+
+    glViewport(0, 0, light->GetShadowMap()->getShadowWidth(), light->GetShadowMap()->getShadowHeight());
+
+    light->GetShadowMap()->write();
+    glClear(GL_DEPTH_BUFFER_BIT);
+
+    uniformModel = directionalShadowShader.getModelLocation();
+    directionalShadowShader.SetDirectionalLightTransform(light->calculateLightTransform());
+
+    renderScene();
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+void renderPass(glm::mat4 projectionMatrix, glm::mat4 viewMatrix){
+    shaders[0]->useShader();
+
+    uniformModel = shaders[0]->getModelLocation();
+    uniformProjection = shaders[0]->getProjectionLocation();
+    uniformView = shaders[0]->getViewLocation();
+    uniformAmbientColor = shaders[0]->getAmbientColorLocation();
+    uniformAmbientIntensity = shaders[0]->getAmbientIntensityLocation();
+    uniformDiffuseDirection = shaders[0]->getDiffuseDirectionLocation();
+    uniformDiffuseIntensity = shaders[0]->getDiffuseIntensityLocation();
+    uniformShininess = shaders[0]->getShininessLocation();
+    uniformSpecularIntensity = shaders[0]->getSpecularIntensityLocation();
+    uniformEyePosition = shaders[0]->getEyePositionLocation();
+
+    // SpotLight uniform locations
+    uniformSpotLightColor = shaders[0]->getSpotLightColorLocation();
+    uniformSpotLightAmbientIntensity = shaders[0]->getSpotLightAmbientIntensityLocation();
+    uniformSpotLightDiffuseIntensity = shaders[0]->getSpotLightDiffuseIntensityLocation();
+    uniformSpotLightPosition = shaders[0]->getSpotLightPositionLocation();
+    uniformSpotLightDirection = shaders[0]->getSpotLightDirectionLocation();
+    uniformSpotLightConstant = shaders[0]->getSpotLightConstantLocation();
+    uniformSpotLightLinear = shaders[0]->getSpotLightLinearLocation();
+    uniformSpotLightExponent = shaders[0]->getSpotLightExponentLocation();
+    uniformSpotLightEdge = shaders[0]->getSpotLightEdgeLocation();
+
+    glViewport(0, 0, mainWindow->getBufferWidth(), mainWindow->getBufferHeight());
+
+    // Clear window
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    // Use directional light
+    directionalLight->useLight(uniformAmbientColor, uniformAmbientIntensity, uniformDiffuseDirection, uniformDiffuseIntensity);
+
+    // Set point light count and use point lights
+    glUniform1i(shaders[0]->getPointLightCountLocation(), pointLightCount);
+    for (unsigned int i = 0; i < pointLightCount; i++) {
+        pointLights[i].useLight(
+            shaders[0]->getPointLightColorLocation(i),
+            shaders[0]->getPointLightAmbientIntensityLocation(i),
+            shaders[0]->getPointLightDiffuseIntensityLocation(i),
+            shaders[0]->getPointLightPositionLocation(i),
+            shaders[0]->getPointLightConstantLocation(i),
+            shaders[0]->getPointLightLinearLocation(i),
+            shaders[0]->getPointLightExponentLocation(i)
+        );
+    }
+
+    // Update and use spot light (flashlight attached to camera)
+    spotLight->setFlash(camera->getPosition(), camera->getDirection());
+    spotLight->useLight(uniformSpotLightColor, uniformSpotLightAmbientIntensity,
+                  uniformSpotLightDiffuseIntensity,
+                  uniformSpotLightPosition, uniformSpotLightDirection,
+                  uniformSpotLightConstant, uniformSpotLightLinear, uniformSpotLightExponent,
+                  uniformSpotLightEdge);
+
+    glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projectionMatrix));
+    glUniformMatrix4fv(uniformView, 1, GL_FALSE, glm::value_ptr(viewMatrix));
+    glUniform3f(uniformEyePosition, camera->getPosition().x, camera->getPosition().y, camera->getPosition().z);
+
+    shaders[0]->SetDirectionalLightTransform(directionalLight->calculateLightTransform());
+    directionalLight->GetShadowMap()->read(GL_TEXTURE1);
+    shaders[0]->SetTexture(0);
+    shaders[0]->SetDirectionalShadowMap(1);
+
+    renderScene();
 }
 
 int main() {
@@ -439,7 +577,7 @@ int main() {
    createRectangle();
    createShader();
 
-   camera = new Camera(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0, 10.0f, 1.0f);
+   camera = new Camera(glm::vec3(0.0f, 5.0f, 15.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -15.0f, 10.0f, 1.0f);
 
    brickTexture = new Texture("./assets/textures/brick.png");
    brickTexture->loadTextureA();
@@ -447,39 +585,39 @@ int main() {
    dirtTexture = new Texture("./assets/textures/dirt.png");
    dirtTexture->loadTextureA();
 
-   directionalLight = new DirectionalLight(lightColor, ambientIntensity, diffuseDirection, diffuseIntensity);
+   directionalLight = new DirectionalLight(lightColor, ambientIntensity, diffuseDirection, diffuseIntensity, 1024, 1024);
 
-   // PointLights - multiple fixed position light sources
-   pointLights[0] = PointLight(
-       glm::vec3(0.0f, 1.0f, 0.0f),  // color (green)
-       0.1f,                          // ambient intensity
-       1.0f,                          // diffuse intensity
-       glm::vec3(2.0f, 2.0f, -2.0f), // position
-       0.3f,                          // constant attenuation
-       0.02f,                         // linear attenuation
-       0.01f                          // exponent attenuation
-   );
-   pointLightCount++;
+   // PointLights - disabled for shadow testing
+   // pointLights[0] = PointLight(
+   //     glm::vec3(0.0f, 1.0f, 0.0f),  // color (green)
+   //     0.1f,                          // ambient intensity
+   //     1.0f,                          // diffuse intensity
+   //     glm::vec3(10.0f, 2.0f, -2.0f), // position
+   //     0.3f,                          // constant attenuation
+   //     0.02f,                         // linear attenuation
+   //     0.01f                          // exponent attenuation
+   // );
+   // pointLightCount++;
 
-   pointLights[1] = PointLight(
-       glm::vec3(1.0f, 0.0f, 0.0f),  // color (red)
-       0.1f,                          // ambient intensity
-       1.0f,                          // diffuse intensity
-       glm::vec3(-2.0f, 2.0f, -2.0f), // position (other side)
-       0.3f,                          // constant attenuation
-       0.02f,                         // linear attenuation
-       0.01f                          // exponent attenuation
-   );
-   pointLightCount++;
+   // pointLights[1] = PointLight(
+   //     glm::vec3(1.0f, 0.0f, 0.0f),  // color (red)
+   //     0.1f,                          // ambient intensity
+   //     1.0f,                          // diffuse intensity
+   //     glm::vec3(-2.0f, 2.0f, -2.0f), // position (other side)
+   //     0.3f,                          // constant attenuation
+   //     0.02f,                         // linear attenuation
+   //     0.01f                          // exponent attenuation
+   // );
+   // pointLightCount++;
 
-   // SpotLight - flashlight attached to camera
+   // SpotLight - disabled for shadow testing
    spotLight = new SpotLight(
        glm::vec3(1.0f, 1.0f, 1.0f),  // color (white)
        0.0f,                          // ambient intensity
-       4.0f,                          // diffuse intensity (increased for visibility)
+       0.0f,                          // diffuse intensity (disabled for shadow testing)
        glm::vec3(0.0f, 0.0f, 0.0f),  // position (will be updated to camera position)
        glm::vec3(0.0f, 0.0f, -1.0f), // direction (will be updated to camera direction)
-       0.1f,                          // constant attenuation (lower = brighter)
+       0.3f,                          // constant attenuation (lower = brighter)
        0.02f,                         // linear attenuation (lower = less falloff)
        0.01f,                         // exponent attenuation (lower = less falloff)
        30.0f                          // edge (cutoff angle in degrees - wider cone)
@@ -491,29 +629,7 @@ int main() {
    sword = new Model();
    sword->loadModel("./assets/models/girl OBJ.obj");
 
-   GLuint uniformModel = 0;
-   GLuint uniformProjection = 0;
-   GLuint uniformView = 0;
-   GLuint uniformAmbientColor = 0;
-   GLuint uniformAmbientIntensity = 0;
-   GLuint uniformDiffuseDirection = 0;
-   GLuint uniformDiffuseIntensity = 0;
-   GLuint uniformShininess = 0;
-   GLuint uniformSpecularIntensity = 0;
-   GLuint uniformEyePosition = 0;
-
    // PointLight uniforms handled via shader getters with index
-
-   // SpotLight uniforms
-   GLuint uniformSpotLightColor = 0;
-   GLuint uniformSpotLightAmbientIntensity = 0;
-   GLuint uniformSpotLightDiffuseIntensity = 0;
-   GLuint uniformSpotLightPosition = 0;
-   GLuint uniformSpotLightDirection = 0;
-   GLuint uniformSpotLightConstant = 0;
-   GLuint uniformSpotLightLinear = 0;
-   GLuint uniformSpotLightExponent = 0;
-   GLuint uniformSpotLightEdge = 0;
 
    glm::mat4 projection = glm::perspective(
        glm::radians(45.0f),
@@ -554,87 +670,8 @@ int main() {
            scaleChange = -scaleChange;
        }
 
-       // Clear window
-       glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-       glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-       shaders[0]->useShader();
-       uniformModel = shaders[0]->getModelLocation();
-       uniformProjection = shaders[0]->getProjectionLocation();
-       uniformView = shaders[0]->getViewLocation();
-       uniformAmbientColor = shaders[0]->getAmbientColorLocation();
-       uniformAmbientIntensity = shaders[0]->getAmbientIntensityLocation();
-       uniformDiffuseDirection = shaders[0]->getDiffuseDirectionLocation();
-       uniformDiffuseIntensity = shaders[0]->getDiffuseIntensityLocation();
-       uniformShininess = shaders[0]->getShininessLocation();
-       uniformSpecularIntensity = shaders[0]->getSpecularIntensityLocation();
-       uniformEyePosition = shaders[0]->getEyePositionLocation();
-
-       // SpotLight uniform locations
-       uniformSpotLightColor = shaders[0]->getSpotLightColorLocation();
-       uniformSpotLightAmbientIntensity = shaders[0]->getSpotLightAmbientIntensityLocation();
-       uniformSpotLightDiffuseIntensity = shaders[0]->getSpotLightDiffuseIntensityLocation();
-       uniformSpotLightPosition = shaders[0]->getSpotLightPositionLocation();
-       uniformSpotLightDirection = shaders[0]->getSpotLightDirectionLocation();
-       uniformSpotLightConstant = shaders[0]->getSpotLightConstantLocation();
-       uniformSpotLightLinear = shaders[0]->getSpotLightLinearLocation();
-       uniformSpotLightExponent = shaders[0]->getSpotLightExponentLocation();
-       uniformSpotLightEdge = shaders[0]->getSpotLightEdgeLocation();
-
-       // Use directional light
-       directionalLight->useLight(uniformAmbientColor, uniformAmbientIntensity, uniformDiffuseDirection, uniformDiffuseIntensity);
-
-       // Set point light count and use point lights
-       glUniform1i(shaders[0]->getPointLightCountLocation(), pointLightCount);
-       for (unsigned int i = 0; i < pointLightCount; i++) {
-           pointLights[i].useLight(
-               shaders[0]->getPointLightColorLocation(i),
-               shaders[0]->getPointLightAmbientIntensityLocation(i),
-               shaders[0]->getPointLightDiffuseIntensityLocation(i),
-               shaders[0]->getPointLightPositionLocation(i),
-               shaders[0]->getPointLightConstantLocation(i),
-               shaders[0]->getPointLightLinearLocation(i),
-               shaders[0]->getPointLightExponentLocation(i)
-           );
-       }
-
-       // Update and use spot light (flashlight attached to camera)
-       spotLight->setFlash(camera->getPosition(), camera->getDirection());
-       spotLight->useLight(uniformSpotLightColor, uniformSpotLightAmbientIntensity,
-                     uniformSpotLightDiffuseIntensity,
-                     uniformSpotLightPosition, uniformSpotLightDirection,
-                     uniformSpotLightConstant, uniformSpotLightLinear, uniformSpotLightExponent,
-                     uniformSpotLightEdge);
-
-       glUniformMatrix4fv(uniformProjection, 1, GL_FALSE, glm::value_ptr(projection));
-       glUniformMatrix4fv(uniformView, 1, GL_FALSE, glm::value_ptr(camera->calculateViewMatrix()));
-       glUniform3f(uniformEyePosition, camera->getPosition().x, camera->getPosition().y, camera->getPosition().z);
-       glm::mat4 model = glm::mat4(1.0f);
-
-       // Mesh 1
-       model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));
-       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 1.0f));
-       model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));
-       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
-       brickTexture->useTexture();
-       shinyMaterial->useMaterial(uniformSpecularIntensity, uniformShininess);
-       meshes[0]->RenderMesh();
-
-       model = glm::translate(model, glm::vec3(0.0f, -3.0f, 0.0f));
-       model = glm::rotate(model, 90 * toRadians, glm::vec3(1.0f, 0.0f, 0.0f));
-       model = glm::scale(model, glm::vec3(30.0f, 30.0f, 1.0f));
-       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
-       dirtTexture->useTexture();
-       duffMaterial->useMaterial(uniformSpecularIntensity, uniformShininess);
-       meshes[1]->RenderMesh();
-
-       // Girl model
-       model = glm::translate(model, glm::vec3(0.0f, 2.0f, 0.0f));
-       // model = glm::rotate(model, curAngle * toRadians, glm::vec3(0.0f, 1.0f, 1.0f));
-       model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));
-       glUniformMatrix4fv(uniformModel, 1, GL_FALSE, glm::value_ptr(model));
-       sword->render();
-
+       directionalShadowMapPass(directionalLight);
+       renderPass(projection, camera->calculateViewMatrix());
        glUseProgram(0);
 
        mainWindow->swapBuffer();

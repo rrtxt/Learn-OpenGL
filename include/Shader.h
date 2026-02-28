@@ -2,6 +2,7 @@
 
 #include "stdio.h"
 #include "GL/glew.h"
+#include "glm/mat4x4.hpp"
 #include "iostream"
 
 const int MAX_POINT_LIGHTS = 3;
@@ -9,9 +10,11 @@ const int MAX_POINT_LIGHTS = 3;
 class Shader{
     public:
         Shader();
+
         void createFromString(const char* vertexCode, const char* fragmentCode);
         void createFromFile(const char* vertexFile, const char* fragmentFile);
         std::string readFile(const char* fileLocation);
+
         GLuint getProjectionLocation();
         GLuint getModelLocation();
         GLuint getViewLocation();
@@ -44,6 +47,9 @@ class Shader{
         GLuint getSpotLightExponentLocation();
         GLuint getSpotLightEdgeLocation();
 
+        void SetTexture(GLuint textureUnit);
+        void SetDirectionalShadowMap(GLuint textureUnit);
+        void SetDirectionalLightTransform(glm::mat4 transform);
         void useShader();
         void clearShader();
         ~Shader();
@@ -52,7 +58,8 @@ class Shader{
             uniformProjection, uniformModel, uniformView,
             uniformAmbientColor, uniformAmbientIntensity,
             uniformDiffuseDirection, uniformDiffuseIntensity,
-            uniformSpecularIntensity, uniformShininess, uniformEyePosition;
+            uniformSpecularIntensity, uniformShininess, uniformEyePosition,
+            uniformtTexture, uniformDirectionalLightTransform, uniformDirectionalShadowMap;
 
         // PointLight uniforms
         GLuint uniformPointLightCount;

@@ -2,6 +2,8 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <glm/glm.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <ios>
 #include <string>
 
@@ -44,6 +46,18 @@ void Shader::createFromFile(const char* vertexFile, const char* fragmentFile){
     const char* fragmentCode = fragmentStr.c_str();
 
     compileShader(vertexCode, fragmentCode);
+}
+
+void Shader::SetTexture(GLuint textureUnit){
+    glUniform1i(uniformtTexture, textureUnit);
+}
+
+void Shader::SetDirectionalShadowMap(GLuint textureUnit){
+    glUniform1i(uniformDirectionalShadowMap, textureUnit);
+}
+
+void Shader::SetDirectionalLightTransform(glm::mat4 transform){
+    glUniformMatrix4fv(uniformDirectionalLightTransform, 1, GL_FALSE, glm::value_ptr(transform));
 }
 
 GLuint Shader::getModelLocation(){
@@ -222,31 +236,35 @@ void Shader::compileShader(const char* vertexCode, const char* fragmentCode){
 
     // PointLight uniforms
     uniformPointLightCount = glGetUniformLocation(shaderID, "pointLightCount");
-    
+
     for (int i = 0; i < MAX_POINT_LIGHTS; i++) {
         char locBuff[100] = {'\0'};
-        
+
         snprintf(locBuff, sizeof(locBuff), "pointLights[%d].color", i);
         uniformPointLights[i].uniformColor = glGetUniformLocation(shaderID, locBuff);
-        
+
         snprintf(locBuff, sizeof(locBuff), "pointLights[%d].ambientIntensity", i);
         uniformPointLights[i].uniformAmbientIntensity = glGetUniformLocation(shaderID, locBuff);
-        
+
         snprintf(locBuff, sizeof(locBuff), "pointLights[%d].diffuseIntensity", i);
         uniformPointLights[i].uniformDiffuseIntensity = glGetUniformLocation(shaderID, locBuff);
-        
+
         snprintf(locBuff, sizeof(locBuff), "pointLights[%d].position", i);
         uniformPointLights[i].uniformPosition = glGetUniformLocation(shaderID, locBuff);
-        
+
         snprintf(locBuff, sizeof(locBuff), "pointLights[%d].constant", i);
         uniformPointLights[i].uniformConstant = glGetUniformLocation(shaderID, locBuff);
-        
+
         snprintf(locBuff, sizeof(locBuff), "pointLights[%d].linear", i);
         uniformPointLights[i].uniformLinear = glGetUniformLocation(shaderID, locBuff);
-        
+
         snprintf(locBuff, sizeof(locBuff), "pointLights[%d].exponent", i);
         uniformPointLights[i].uniformExponent = glGetUniformLocation(shaderID, locBuff);
     }
+
+    uniformtTexture = glGetUniformLocation(shaderID, "theTexture");
+    uniformDirectionalLightTransform = glGetUniformLocation(shaderID, "directionalLightTransform");
+    uniformDirectionalShadowMap = glGetUniformLocation(shaderID, "directionalShadowMap");
 
     // SpotLight uniforms
     uniformSpotLightColor = glGetUniformLocation(shaderID, "spotLight.color");
